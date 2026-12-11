@@ -1,0 +1,29 @@
+* { box-sizing: border-box; }
+html, body { width:100%; height:100%; margin:0; overflow:hidden; background:#10191b; font-family:Arial, sans-serif; }
+body { touch-action:none; }
+#game { position:relative; width:100%; height:100%; overflow:hidden; }
+canvas { display:block; width:100%; height:100%; }
+#hud { position:absolute; z-index:2; top:env(safe-area-inset-top, 12px); left:14px; right:14px; display:flex; justify-content:space-between; align-items:center; color:#e8e2ce; pointer-events:none; text-shadow:0 2px 5px #000; }
+.brand { font-size:13px; font-weight:800; letter-spacing:2px; }
+.brand span { display:block; margin-top:4px; font-size:9px; color:#b7b09a; letter-spacing:1.5px; }
+#mode-label { font-size:10px; letter-spacing:1.5px; color:#e2c78d; }
+#crosshair { position:absolute; z-index:2; left:50%; top:50%; transform:translate(-50%,-50%); color:#f4e9c9; font-size:20px; opacity:.75; pointer-events:none; }
+#hint { position:absolute; z-index:2; bottom:16px; left:50%; transform:translateX(-50%); color:#eee5cf; background:#10191b99; padding:7px 11px; border-radius:5px; font-size:11px; white-space:nowrap; pointer-events:none; }
+#camera-toggle { position:absolute; z-index:5; right:14px; top:62px; padding:11px 13px; border:1px solid #c8ad75; border-radius:5px; background:#172326dd; color:#f4e9c9; font-size:10px; font-weight:bold; letter-spacing:1px; }
+#mobile-controls { display:none; position:absolute; inset:0; z-index:3; pointer-events:none; }
+#move-zone { position:absolute; left:18px; bottom:28px; width:132px; height:132px; pointer-events:auto; }
+#joystick { position:absolute; inset:0; border:1px solid #e8dfc366; border-radius:50%; background:#17232655; }
+#stick { position:absolute; width:54px; height:54px; left:39px; top:39px; border-radius:50%; background:#d6c59a99; border:1px solid #f4e9c9aa; }
+#look-zone { position:absolute; right:0; top:110px; bottom:0; width:58%; pointer-events:auto; }
+#mobile-actions { position:absolute; right:18px; bottom:30px; display:flex; flex-direction:column; gap:10px; pointer-events:auto; }
+#mobile-actions button { width:62px; height:48px; border:1px solid #e8dfc388; border-radius:8px; background:#172326bb; color:#f4e9c9; font-size:10px; font-weight:bold; }
+#loading, #error { position:absolute; z-index:10; inset:0; display:grid; place-items:center; background:#10191b; color:#e8e2ce; font-size:14px; }
+#error { padding:24px; color:#ffb7a8; text-align:center; }
+@media (pointer:coarse), (max-width:800px) {
+  #mobile-controls { display:block; }
+  #hint { bottom:178px; font-size:10px; }
+  #crosshair { opacity:.45; }
+}
+@media (pointer:fine) and (min-width:801px) {
+  #camera-toggle { top:18px; }
+}
