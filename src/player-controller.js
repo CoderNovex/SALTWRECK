@@ -61,7 +61,8 @@ export class PlayerController {
 
     if (desired.lengthSq() > 0.01) {
       const targetRotation = Math.atan2(-desired.x, -desired.z);
-      this.root.rotation.y = THREE.MathUtils.dampAngle(this.root.rotation.y, targetRotation, 12, dt);
+      const angleDelta = Math.atan2(Math.sin(targetRotation - this.root.rotation.y), Math.cos(targetRotation - this.root.rotation.y));
+      this.root.rotation.y += angleDelta * (1 - Math.exp(-12 * dt));
     }
 
     if (input.jump && this.grounded) {
