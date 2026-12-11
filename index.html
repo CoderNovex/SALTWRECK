@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta name="theme-color" content="#10191b">
+  <title>SALTWRECK — Walking Prototype</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <main id="game">
+    <div id="hud">
+      <div class="brand">SALTWRECK <span>WALKING TEST</span></div>
+      <div id="mode-label">THIRD PERSON</div>
+    </div>
+    <div id="crosshair" aria-hidden="true">+</div>
+    <div id="hint">WASD / joystick to move · Drag / mouse to look</div>
+    <button id="camera-toggle" type="button">FIRST PERSON</button>
+    <div id="mobile-controls">
+      <div id="move-zone"><div id="joystick"><div id="stick"></div></div></div>
+      <div id="look-zone" aria-label="Drag to look"></div>
+      <div id="mobile-actions">
+        <button id="jump-button" type="button">JUMP</button>
+        <button id="sprint-button" type="button">RUN</button>
+      </div>
+    </div>
+    <div id="loading">Loading salt flats…</div>
+    <div id="error" role="alert" hidden></div>
+  </main>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
