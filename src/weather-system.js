@@ -12,6 +12,7 @@ export class WeatherSystem {
     this.tornadoCooldown = 90 + Math.random() * 100;
     this.tornado = null;
     this.damageCooldown = 0;
+    this.tornadoMode = false;
     this.windLines = new THREE.LineSegments(
       new THREE.BufferGeometry(),
       new THREE.LineBasicMaterial({ color: 0xe8dfc6, transparent: true, opacity: 0.42 })
@@ -47,6 +48,22 @@ export class WeatherSystem {
       this.tornadoRocks.push(rock);
     }
     this.tornadoGroup.visible = false;
+  }
+
+  setTornadoMode(enabled) {
+    this.tornadoMode = Boolean(enabled);
+    if (this.tornadoMode) {
+      this.nextWeather = Math.min(this.nextWeather, 8 + Math.random() * 10);
+      this.tornadoCooldown = Math.min(this.tornadoCooldown, 12);
+    } else {
+      this.nextWeather = Math.max(this.nextWeather, 35 + Math.random() * 65);
+    }
+  }
+
+  triggerTornado() {
+    this.startStorm();
+    this.startTornado();
+    this.tornadoCooldown = this.tornadoMode ? 45 + Math.random() * 55 : 110 + Math.random() * 150;
   }
 
   startStorm() {
@@ -90,10 +107,10 @@ export class WeatherSystem {
 
     if (this.mode === "clear" && this.nextWeather <= 0) {
       this.startStorm();
-      this.nextWeather = 55 + Math.random() * 100;
-      if (this.tornadoCooldown <= 0 && Math.random() < 0.42) {
+      this.nextWeather = this.tornadoMode ? 28 + Math.random() * 42 : 55 + Math.random() * 100;
+      if (this.tornadoCooldown <= 0 && Math.random() < (this.tornadoMode ? 0.78 : 0.42)) {
         this.startTornado();
-        this.tornadoCooldown = 110 + Math.random() * 150;
+        this.tornadoCooldown = this.tornadoMode ? 55 + Math.random() * 75 : 110 + Math.random() * 150;
       }
     }
     if (this.mode === "storm") {
