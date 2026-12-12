@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { InputManager } from "./input-manager.js";
 import { PlayerController } from "./player-controller.js";
 import { CameraController } from "./camera-controller.js";
+import { SurvivalSystem } from "./survival-system.js";
 
 const loading = document.querySelector("#loading");
 const errorBox = document.querySelector("#error");
@@ -70,6 +71,7 @@ try {
     jumpButton: document.querySelector("#jump-button"),
     sprintButton: document.querySelector("#sprint-button")
   });
+  const survival = new SurvivalSystem();
 
   const toggleButton = document.querySelector("#camera-toggle");
   const modeLabel = document.querySelector("#mode-label");
@@ -87,10 +89,12 @@ try {
   function animate() {
     requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(), 0.04);
-    const state = input.getState();
-    player.update(dt, state, cameraRig.yaw);
+    const rawInput = input.getState();
+    const movementInput = survival.update(dt, rawInput);
+    player.update(dt, movementInput, cameraRig.yaw);
     cameraRig.update(dt, input.consumeLook());
-    if (++frame % 2 === 0) renderer.render(scene, camera);
+    if (++frame % 6 === 0) survival.render();
+    if (frame % 2 === 0) renderer.render(scene, camera);
   }
   animate();
   loading.remove();
