@@ -3,6 +3,8 @@ import { InputManager } from "./input-manager.js";
 import { PlayerController } from "./player-controller.js";
 import { CameraController } from "./camera-controller.js";
 import { SurvivalSystem } from "./survival-system.js";
+import { WeatherSystem } from "./weather-system.js";
+import { LandYacht } from "./land-yacht.js";
 
 const loading = document.querySelector("#loading");
 const errorBox = document.querySelector("#error");
@@ -40,6 +42,7 @@ try {
   scene.add(grid);
 
   const obstacles = [];
+  const rockBodies = [];
   const rockMaterial = new THREE.MeshStandardMaterial({ color: 0x69695f, roughness: 1 });
   for (let i = 0; i < 24; i++) {
     const x = Math.sin(i * 12.37) * 22;
@@ -50,6 +53,7 @@ try {
     rock.rotation.set(i * 0.3, i * 0.7, i * 0.2);
     scene.add(rock);
     obstacles.push({ x, z, radius: radius + 0.2 });
+    rockBodies.push({ mesh: rock, radius, lifted: false });
   }
 
   const horizonMaterial = new THREE.MeshStandardMaterial({ color: 0x77786f, roughness: 1 });
@@ -63,6 +67,9 @@ try {
   const player = new PlayerController(scene);
   player.setObstacles(obstacles);
   const cameraRig = new CameraController(camera, player);
+  const weather = new WeatherSystem(scene);
+  const yacht = new LandYacht(scene);
+  let rockHitCooldown = 0;
   const input = new InputManager({
     canvas: renderer.domElement,
     moveZone: document.querySelector("#move-zone"),
@@ -91,6 +98,16 @@ try {
   }
 
   const interactButton = document.querySelector("#interact-button");
+  const driveButton = document.querySelector("#drive-button");
+  const weatherStatus = document.querySelector("#weather-status");
+  function interact() {
+    if (yacht.occupied) { yacht.exit(player); survival.notify("You left the land yacht"); return; }
+    if (Math.hypot(player.root.position.x - yacht.root.position.x, player.root.position.z - yacht.root.position.z) < 3.6) {
+      yacht.enter(player); survival.notify("Land yacht: WASD / joystick to sail"); return;
+    }
+    tryPickup();
+  }
+  driveButton.addEventListener("click", interact);
   const pickupHint = document.querySelector("#pickup-hint");
   function tryPickup() {
     let nearest = null;
@@ -113,9 +130,9 @@ try {
     player.playAction("pickup");
     pickupHint.textContent = "";
   }
-  interactButton.addEventListener("click", tryPickup);
+  interactButton.addEventListener("click", interact);
   addEventListener("keydown", event => {
-    if (event.code === "KeyE" && !event.repeat) tryPickup();
+    if (event.code === "KeyE" && !event.repeat) interact();
     if (event.code === "Digit1") { survival.consume("food"); player.playAction("eat"); }
     if (event.code === "Digit2") { survival.consume("water"); player.playAction("drink"); }
     if (event.code === "Digit3") { survival.consume("medkit"); player.playAction("medkit"); }
@@ -150,14 +167,38 @@ try {
     survival.setTemperature(shaded ? 31 : 38);
     const rawInput = input.getState();
     const movementInput = survival.update(dt, rawInput);
-    player.update(dt, movementInput, cameraRig.yaw);
+    const weatherState = weather.update(dt, player, rockBodies, survival);
+    if (yacht.occupied) {
+      yacht.update(dt, movementInput, weatherState.wind, weatherState.storm);
+      player.root.position.copy(yacht.root.position);
+      player.root.position.y = 0;
+      player.velocity.set(0, 0, 0);
+      player.grounded = true;
+    } else {
+      player.update(dt, movementInput, cameraRig.yaw);
+    }
+    rockHitCooldown = Math.max(0, rockHitCooldown - dt);
+    if (!yacht.occupied && rockHitCooldown <= 0) {
+      for (const rock of rockBodies) {
+        if (rock.lifted || rock.mesh.position.y > rock.radius * 0.9) continue;
+        const d = Math.hypot(player.root.position.x - rock.mesh.position.x, player.root.position.z - rock.mesh.position.z);
+        if (d < rock.radius + player.radius + 0.08) {
+          survival.takeDamage(5);
+          survival.notify("You collided with sharp rubble!");
+          rockHitCooldown = 1.1;
+          break;
+        }
+      }
+    }
+    if (weatherStatus) weatherStatus.textContent = weatherState.tornado ? "TORNADO WARNING" : weatherState.storm ? "SANDSTORM · SEEK COVER" : "WIND · " + Math.round(weatherState.wind.x * 100) / 100 + ", " + Math.round(weatherState.wind.z * 100) / 100;
     cameraRig.update(dt, input.consumeLook());
 
     let nearby = false;
     for (const item of pickups) {
       if (!item.collected && Math.hypot(player.root.position.x - item.x, player.root.position.z - item.z) < 2.5) { nearby = true; break; }
     }
-    pickupHint.textContent = nearby ? "SUPPLY NEARBY · INTERACT" : "";
+    const nearYacht = !yacht.occupied && Math.hypot(player.root.position.x - yacht.root.position.x, player.root.position.z - yacht.root.position.z) < 3.6;
+    pickupHint.textContent = yacht.occupied ? "E / INTERACT · EXIT LAND YACHT" : nearYacht ? "E / DRIVE · ENTER LAND YACHT" : nearby ? "SUPPLY NEARBY · INTERACT" : "";
     if (++frame % 6 === 0) survival.render();
     if (frame % 2 === 0) renderer.render(scene, camera);
   }
