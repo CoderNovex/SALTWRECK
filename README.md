@@ -2,7 +2,7 @@
 
 *The ocean is gone. The giants remain.*
 
-## Current milestone: Walking prototype
+## Current milestone: Walking and survival prototype
 
 A lightweight, mobile-first 3D browser prototype built with Three.js.
 
@@ -11,25 +11,35 @@ A lightweight, mobile-first 3D browser prototype built with Three.js.
 **Mobile**
 - Left virtual joystick: move
 - Drag the right side: look around
-- RUN: sprint
+- Hold RUN: sprint while stamina is available
 - JUMP: jump
 - Top-right button: switch first-person / third-person
 
 **PC**
 - WASD or arrow keys: move
 - Click the game view, then move the mouse: look around
-- Shift: sprint
+- Hold Shift: sprint while stamina is available
 - Space: jump
 - Top-right button: switch camera perspective
 - Press Escape to release mouse capture
 
+### Survival HUD
+
+- Health: slowly recovers when hunger and water are healthy; falls when either reaches zero.
+- Stamina: drains while sprinting and regenerates after a short recovery delay.
+- Hunger: gradually decreases over time.
+- Water: gradually decreases over time.
+
+The four status bars update during gameplay. Resource consumption and health damage are prototype tuning values and will be balanced during testing. Food and drink interactions are planned for a later milestone.
+
 ### Project structure
 
-- `index.html` — page and module entry point
+- `index.html` — page and HUD
 - `style.css` — responsive HUD and touch controls
 - `src/input-manager.js` — shared keyboard, mouse and touch input
 - `src/player-controller.js` — movement, acceleration, jumping and simple obstacle collision
 - `src/camera-controller.js` — first-person / third-person camera
+- `src/survival-system.js` — health, stamina, hunger, water and HUD updates
 - `src/main.js` — scene setup and game loop
 
 ### Run
@@ -40,4 +50,4 @@ The prototype uses JavaScript modules and loads Three.js from a CDN, so run it f
 
 Designed as a low-poly test scene with capped pixel ratio and no real-time shadows. Actual performance depends on the phone or PC and browser.
 
-This is an early movement foundation, not the finished game.
+This is an early movement and survival foundation, not the finished game.
