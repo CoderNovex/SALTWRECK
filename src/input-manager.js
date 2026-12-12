@@ -1,5 +1,5 @@
 export class InputManager {
-  constructor({ canvas, moveZone, stick, lookZone, jumpButton, sprintButton }) {
+  constructor({ canvas, moveZone, stick, lookZone, jumpButton, sprintButton, crouchButton }) {
     this.canvas = canvas;
     this.moveZone = moveZone;
     this.stick = stick;
@@ -9,6 +9,7 @@ export class InputManager {
     this.look = { x: 0, y: 0 };
     this.jumpPressed = false;
     this.sprinting = false;
+    this.crouching = false;
     this.lookPointer = null;
     this.lastLook = null;
     this.joystickPointer = null;
@@ -17,12 +18,11 @@ export class InputManager {
     this.bindMouse();
     this.bindTouch();
     jumpButton?.addEventListener("pointerdown", e => { e.preventDefault(); this.jumpPressed = true; });
-    jumpButton?.addEventListener("pointerup", () => { this.jumpPressed = false; });
-    jumpButton?.addEventListener("pointercancel", () => { this.jumpPressed = false; });
+    for (const type of ["pointerup", "pointercancel", "pointerleave"]) jumpButton?.addEventListener(type, () => { this.jumpPressed = false; });
     sprintButton?.addEventListener("pointerdown", e => { e.preventDefault(); this.sprinting = true; });
-    for (const type of ["pointerup", "pointercancel", "pointerleave"]) {
-      sprintButton?.addEventListener(type, () => { this.sprinting = false; });
-    }
+    for (const type of ["pointerup", "pointercancel", "pointerleave"]) sprintButton?.addEventListener(type, () => { this.sprinting = false; });
+    crouchButton?.addEventListener("pointerdown", e => { e.preventDefault(); this.crouching = true; });
+    for (const type of ["pointerup", "pointercancel", "pointerleave"]) crouchButton?.addEventListener(type, () => { this.crouching = false; });
   }
 
   bindKeyboard() {
@@ -38,15 +38,13 @@ export class InputManager {
       if (e.code === "ShiftLeft" || e.code === "ShiftRight") this.sprinting = false;
     });
     window.addEventListener("blur", () => {
-      this.keys.clear(); this.jumpPressed = false; this.sprinting = false;
+      this.keys.clear(); this.jumpPressed = false; this.sprinting = false; this.crouching = false;
     });
   }
 
   bindMouse() {
     this.canvas.addEventListener("click", () => {
-      if (window.matchMedia("(pointer:fine)").matches && document.pointerLockElement !== this.canvas) {
-        this.canvas.requestPointerLock?.();
-      }
+      if (window.matchMedia("(pointer:fine)").matches && document.pointerLockElement !== this.canvas) this.canvas.requestPointerLock?.();
     });
     window.addEventListener("mousemove", e => {
       if (document.pointerLockElement === this.canvas) {
@@ -74,7 +72,6 @@ export class InputManager {
     };
     this.moveZone?.addEventListener("pointerup", releaseStick);
     this.moveZone?.addEventListener("pointercancel", releaseStick);
-
     this.lookZone?.addEventListener("pointerdown", e => {
       if (e.pointerType === "mouse") return;
       e.preventDefault(); this.lookPointer = e.pointerId;
@@ -83,10 +80,8 @@ export class InputManager {
     });
     this.lookZone?.addEventListener("pointermove", e => {
       if (e.pointerId !== this.lookPointer || !this.lastLook) return;
-      const dx = e.clientX - this.lastLook.x;
-      const dy = e.clientY - this.lastLook.y;
-      this.look.x += dx * 0.006;
-      this.look.y += dy * 0.006;
+      this.look.x += (e.clientX - this.lastLook.x) * 0.006;
+      this.look.y += (e.clientY - this.lastLook.y) * 0.006;
       this.lastLook = { x: e.clientX, y: e.clientY };
     });
     const releaseLook = e => {
@@ -98,14 +93,12 @@ export class InputManager {
 
   updateStick(e) {
     const rect = this.moveZone.getBoundingClientRect();
-    const cx = rect.left + rect.width / 2;
-    const cy = rect.top + rect.height / 2;
+    const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
     const max = rect.width * 0.34;
     let dx = e.clientX - cx, dy = e.clientY - cy;
     const length = Math.hypot(dx, dy);
     if (length > max) { dx = dx / length * max; dy = dy / length * max; }
-    this.move.x = dx / max;
-    this.move.y = -dy / max;
+    this.move.x = dx / max; this.move.y = -dy / max;
     this.stick.style.transform = `translate(${dx}px, ${dy}px)`;
   }
 
@@ -123,6 +116,11 @@ export class InputManager {
     if (this.keys.has("KeyS") || this.keys.has("ArrowDown")) y -= 1;
     const length = Math.hypot(x, y);
     if (length > 1) { x /= length; y /= length; }
-    return { x, y, jump: this.jumpPressed, sprint: this.sprinting };
+    return {
+      x, y,
+      jump: this.jumpPressed,
+      sprint: this.sprinting,
+      crouch: this.crouching || this.keys.has("ControlLeft") || this.keys.has("ControlRight") || this.keys.has("KeyC")
+    };
   }
 }
