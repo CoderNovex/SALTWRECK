@@ -96,7 +96,7 @@ try {
     let nearestDistance = 2.5;
     for (const item of pickups) {
       if (item.collected) continue;
-      const distance = Math.hypot(player.position.x - item.x, player.position.z - item.z);
+      const distance = Math.hypot(player.root.position.x - item.x, player.root.position.z - item.z);
       if (distance < nearestDistance) {
         nearest = item;
         nearestDistance = distance;
@@ -143,7 +143,7 @@ try {
     for (let i = 0; i < 7; i++) {
       const wx = (i - 3) * 9;
       const wz = -28 - (i % 3) * 4;
-      if (Math.hypot(player.position.x - wx, player.position.z - wz) < 4.5) { shaded = true; break; }
+      if (Math.hypot(player.root.position.x - wx, player.root.position.z - wz) < 4.5) { shaded = true; break; }
     }
     survival.setTemperature(shaded ? 31 : 38);
     const rawInput = input.getState();
@@ -153,7 +153,7 @@ try {
 
     let nearby = false;
     for (const item of pickups) {
-      if (!item.collected && Math.hypot(player.position.x - item.x, player.position.z - item.z) < 2.5) { nearby = true; break; }
+      if (!item.collected && Math.hypot(player.root.position.x - item.x, player.root.position.z - item.z) < 2.5) { nearby = true; break; }
     }
     pickupHint.textContent = nearby ? "SUPPLY NEARBY · INTERACT" : "";
     if (++frame % 6 === 0) survival.render();
