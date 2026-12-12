@@ -100,6 +100,11 @@ export class SurvivalSystem {
     this.temperature = Math.round(value);
   }
 
+  takeDamage(amount) {
+    this.health = Math.max(0, this.health - Math.max(0, amount));
+    this.render();
+  }
+
   notify(message) {
     if (this.elements.message) {
       this.elements.message.textContent = message;
