@@ -179,12 +179,16 @@ export class WeatherSystem {
       for (const rock of rocks) {
         const rx = rock.mesh.position.x - this.tornadoGroup.position.x;
         const rz = rock.mesh.position.z - this.tornadoGroup.position.z;
-        if (Math.hypot(rx, rz) < 6) {
+        const radiusFromCore = Math.hypot(rx, rz);
+        if (radiusFromCore < 6.5) {
           rock.lifted = true;
-          if (rock.obstacle) rock.obstacle.lifted = true;
-          rock.mesh.position.y = Math.min(5.5, rock.mesh.position.y + dt * 2.8);
-          rock.mesh.position.x += -rz * dt * 0.7;
-          rock.mesh.position.z += rx * dt * 0.7;
+          const swirl = 4.2 * (1 - radiusFromCore / 8);
+          rock.velocity.x += (-rz / Math.max(radiusFromCore, 0.5)) * swirl * dt;
+          rock.velocity.z += (rx / Math.max(radiusFromCore, 0.5)) * swirl * dt;
+          rock.velocity.y = Math.min(7.5, rock.velocity.y + (5.5 + (6.5 - radiusFromCore)) * dt);
+          rock.angularVelocity.x += 2.8 * dt;
+          rock.angularVelocity.y += 3.6 * dt;
+          rock.angularVelocity.z += 2.2 * dt;
         }
       }
       if (this.tornado.time <= 0) {
@@ -192,14 +196,57 @@ export class WeatherSystem {
         this.tornadoGroup.visible = false;
       }
     }
-    if (!this.tornado) {
-      for (const rock of rocks) {
-        if (!rock.lifted) continue;
-        rock.mesh.position.y = Math.max(rock.radius * 0.62, rock.mesh.position.y - dt * 3.2);
-        if (rock.mesh.position.y <= rock.radius * 0.62 + 0.01) {
-          rock.lifted = false;
-          if (rock.obstacle) rock.obstacle.lifted = false;
+    // Lightweight rigid-body debris: gravity, air drag, ground bounce and spin.
+    for (const rock of rocks) {
+      const floorY = rock.radius * 0.62;
+      if (!rock.lifted && rock.mesh.position.y <= floorY + 0.015) {
+        rock.mesh.position.y = floorY;
+        rock.velocity.multiplyScalar(Math.pow(0.08, dt));
+        rock.angularVelocity.multiplyScalar(Math.pow(0.12, dt));
+      } else {
+        rock.velocity.y -= 9.8 * dt;
+        rock.velocity.multiplyScalar(Math.pow(0.985, dt * 60));
+        rock.mesh.position.addScaledVector(rock.velocity, dt);
+        if (rock.mesh.position.y <= floorY) {
+          rock.mesh.position.y = floorY;
+          if (rock.velocity.y < -1.1) rock.velocity.y *= -0.28;
+          else rock.velocity.y = 0;
+          rock.velocity.x *= 0.58;
+          rock.velocity.z *= 0.58;
+          if (Math.abs(rock.velocity.y) < 0.35 && Math.hypot(rock.velocity.x, rock.velocity.z) < 0.45) {
+            rock.velocity.set(0, 0, 0);
+            rock.lifted = false;
+          }
         }
+      }
+      rock.mesh.rotation.x += rock.angularVelocity.x * dt;
+      rock.mesh.rotation.y += rock.angularVelocity.y * dt;
+      rock.mesh.rotation.z += rock.angularVelocity.z * dt;
+      rock.angularVelocity.multiplyScalar(Math.pow(0.985, dt * 60));
+      if (rock.obstacle) {
+        rock.obstacle.x = rock.mesh.position.x;
+        rock.obstacle.z = rock.mesh.position.z;
+        rock.obstacle.lifted = false;
+      }
+
+      // A tumbling rock can strike the player while it overlaps their height.
+      const dx = player.root.position.x - rock.mesh.position.x;
+      const dz = player.root.position.z - rock.mesh.position.z;
+      const horizontal = Math.hypot(dx, dz);
+      const verticalOverlap = rock.mesh.position.y < player.root.position.y + 1.55 &&
+        rock.mesh.position.y + rock.radius > player.root.position.y + 0.08;
+      if (horizontal < rock.radius + player.radius && verticalOverlap && this.damageCooldown <= 0) {
+        survival.takeDamage(10);
+        survival.notify("A tumbling rock struck you!");
+        const nx = dx / Math.max(horizontal, 0.01);
+        const nz = dz / Math.max(horizontal, 0.01);
+        player.velocity.x += nx * 3.2;
+        player.velocity.z += nz * 3.2;
+        player.verticalVelocity = Math.max(player.verticalVelocity, 2.2);
+        player.grounded = false;
+        rock.velocity.x -= nx * 1.8;
+        rock.velocity.z -= nz * 1.8;
+        this.damageCooldown = 1.25;
       }
     }
     return { wind: this.wind, storm: this.mode === "storm", tornado: Boolean(this.tornado) };
