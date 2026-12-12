@@ -17,30 +17,92 @@ export class PlayerController {
     this.grounded = true;
     this.isCrouching = false;
     this.obstacles = [];
+    this.walkClock = 0;
+    this.action = null;
+    this.actionTime = 0;
     this.mesh = this.createPlaceholder();
     this.root.add(this.mesh);
   }
 
   createPlaceholder() {
     const group = new THREE.Group();
-    const body = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.32, 0.72, 3, 6),
-      new THREE.MeshStandardMaterial({ color: 0x9b8764, roughness: 1 })
-    );
-    body.position.y = 0.9;
-    body.castShadow = true;
-    group.add(body);
-    const pack = new THREE.Mesh(
-      new THREE.BoxGeometry(0.42, 0.48, 0.22),
-      new THREE.MeshStandardMaterial({ color: 0x344447, roughness: 1 })
-    );
-    pack.position.set(0, 1.0, 0.28);
+    const cloth = new THREE.MeshStandardMaterial({ color: 0x9b8764, roughness: 1 });
+    const darkCloth = new THREE.MeshStandardMaterial({ color: 0x344447, roughness: 1 });
+    const skin = new THREE.MeshStandardMaterial({ color: 0xb58d6c, roughness: 1 });
+
+    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.27, 0.48, 3, 6), cloth);
+    torso.position.y = 0.98;
+    torso.castShadow = true;
+    group.add(torso);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 8, 6), skin);
+    head.position.y = 1.43;
+    head.castShadow = true;
+    group.add(head);
+    const pack = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.48, 0.2), darkCloth);
+    pack.position.set(0, 1.0, 0.29);
     group.add(pack);
-    this.bodyMesh = group;
+
+    const makeLimb = (material, radius, length) => {
+      const pivot = new THREE.Group();
+      const limb = new THREE.Mesh(new THREE.CapsuleGeometry(radius, length, 3, 5), material);
+      limb.position.y = -length * 0.48;
+      limb.castShadow = true;
+      pivot.add(limb);
+      group.add(pivot);
+      return pivot;
+    };
+    this.leftArm = makeLimb(cloth, 0.085, 0.48);
+    this.rightArm = makeLimb(cloth, 0.085, 0.48);
+    this.leftArm.position.set(-0.34, 1.22, 0);
+    this.rightArm.position.set(0.34, 1.22, 0);
+    this.leftLeg = makeLimb(darkCloth, 0.105, 0.53);
+    this.rightLeg = makeLimb(darkCloth, 0.105, 0.53);
+    this.leftLeg.position.set(-0.14, 0.65, 0);
+    this.rightLeg.position.set(0.14, 0.65, 0);
+    this.torso = torso;
+    this.head = head;
     return group;
   }
 
   setObstacles(obstacles) { this.obstacles = obstacles; }
+
+  playAction(name) {
+    this.action = name;
+    this.actionTime = name === "pickup" ? 0.65 : 0.9;
+  }
+
+  updateAnimation(dt) {
+    const horizontalSpeed = Math.hypot(this.velocity.x, this.velocity.z);
+    const moving = horizontalSpeed > 0.18;
+    const running = horizontalSpeed > this.walkSpeed + 0.35;
+    if (moving && this.grounded) this.walkClock += dt * (running ? 12.4 : 7.5);
+    const swing = moving && this.grounded ? Math.sin(this.walkClock) * (running ? 0.62 : 0.42) : 0;
+    const crouch = this.isCrouching ? 1 : 0;
+    const airborne = !this.grounded;
+    const blend = 1 - Math.exp(-14 * dt);
+    const approach = (object, key, target) => { object.rotation[key] += (target - object.rotation[key]) * blend; };
+
+    approach(this.leftLeg, "x", airborne ? -0.55 : swing * (1 - crouch * 0.7));
+    approach(this.rightLeg, "x", airborne ? -0.55 : -swing * (1 - crouch * 0.7));
+    approach(this.leftArm, "x", airborne ? 0.35 : -swing * 0.72);
+    approach(this.rightArm, "x", airborne ? 0.35 : swing * 0.72);
+    approach(this.torso, "x", airborne ? -0.12 : (running && moving ? -0.08 : 0));
+    approach(this.head, "x", airborne ? 0.08 : 0);
+
+    if (this.action && this.actionTime > 0) {
+      this.actionTime = Math.max(0, this.actionTime - dt);
+      const duration = this.action === "pickup" ? 0.65 : 0.9;
+      const pulse = Math.sin((1 - this.actionTime / duration) * Math.PI);
+      if (this.action === "pickup") {
+        approach(this.rightArm, "x", -1.15 * pulse);
+        approach(this.torso, "x", 0.42 * pulse);
+      } else {
+        approach(this.rightArm, "x", -1.75 * pulse);
+        approach(this.leftArm, "x", -0.75 * pulse);
+      }
+      if (this.actionTime === 0) this.action = null;
+    }
+  }
 
   update(dt, input, cameraYaw) {
     const forward = new THREE.Vector3(-Math.sin(cameraYaw), 0, -Math.cos(cameraYaw));
@@ -80,6 +142,7 @@ export class PlayerController {
     if (this.root.position.y <= 0) {
       this.root.position.y = 0; this.verticalVelocity = 0; this.grounded = true;
     }
+    this.updateAnimation(dt);
   }
 
   collides(x, z) {
