@@ -10,6 +10,8 @@ export class SurvivalSystem {
     this.medkits = 1;
     this.regenWait = 0;
     this.uiTimer = 0;
+    this.difficulty = "normal";
+    this.effects = [];
     this.elements = {
       health: this.getBar("health"),
       stamina: this.getBar("stamina"),
@@ -19,8 +21,14 @@ export class SurvivalSystem {
       food: document.querySelector("#food-count"),
       drinks: document.querySelector("#drink-count"),
       medkits: document.querySelector("#medkit-count"),
-      message: document.querySelector("#survival-message")
+      message: document.querySelector("#survival-message"),
+      effects: document.querySelector("#status-effects"),
+      difficulty: document.querySelector("#difficulty-select")
     };
+    if (this.elements.difficulty) {
+      this.elements.difficulty.value = this.difficulty;
+      this.elements.difficulty.addEventListener("change", () => this.setDifficulty(this.elements.difficulty.value));
+    }
     this.render();
   }
 
@@ -31,11 +39,24 @@ export class SurvivalSystem {
     };
   }
 
+  setDifficulty(level) {
+    if (!["easy", "normal", "hard"].includes(level)) return;
+    this.difficulty = level;
+    this.notify("Survival difficulty: " + level.toUpperCase());
+    this.render();
+  }
+
   update(dt, input) {
     const moving = Math.hypot(input.x, input.y) > 0.08;
-    const sprinting = Boolean(input.sprint && moving && this.stamina > 0.5);
-    this.hunger = Math.max(0, this.hunger - 0.025 * dt);
-    this.water = Math.max(0, this.water - 0.045 * dt);
+    const sprinting = Boolean(input.sprint && moving && this.stamina > 0.5 && !input.crouch);
+    const rates = {
+      easy: { hunger: 0.015, water: 0.027, damage: 0.55 },
+      normal: { hunger: 0.025, water: 0.045, damage: 1 },
+      hard: { hunger: 0.04, water: 0.065, damage: 1.5 }
+    }[this.difficulty];
+
+    this.hunger = Math.max(0, this.hunger - rates.hunger * dt);
+    this.water = Math.max(0, this.water - rates.water * dt);
 
     if (sprinting) {
       this.stamina = Math.max(0, this.stamina - 30 * dt);
@@ -48,20 +69,31 @@ export class SurvivalSystem {
       }
     }
 
-    if (this.temperature >= 43 && this.water < 35) this.health = Math.max(0, this.health - 0.35 * dt);
-    if (this.temperature <= 0) this.health = Math.max(0, this.health - 0.2 * dt);
-    if (this.water <= 0) this.health = Math.max(0, this.health - 2.2 * dt);
-    if (this.hunger <= 0) this.health = Math.max(0, this.health - 1.1 * dt);
+    if (this.temperature >= 43 && this.water < 35) this.health = Math.max(0, this.health - 0.35 * rates.damage * dt);
+    if (this.temperature <= 0) this.health = Math.max(0, this.health - 0.2 * rates.damage * dt);
+    if (this.water <= 0) this.health = Math.max(0, this.health - 2.2 * rates.damage * dt);
+    if (this.hunger <= 0) this.health = Math.max(0, this.health - 1.1 * rates.damage * dt);
     if (this.hunger > 25 && this.water > 25 && this.temperature < 43 && this.temperature > 0 && !sprinting) {
       this.health = Math.min(100, this.health + 0.12 * dt);
     }
 
+    this.updateEffects();
     this.uiTimer += dt;
     if (this.uiTimer >= 0.15) {
       this.uiTimer = 0;
       this.render();
     }
     return { ...input, sprint: sprinting };
+  }
+
+  updateEffects() {
+    const effects = [];
+    if (this.hunger < 30) effects.push("STARVING");
+    if (this.water < 30) effects.push("DEHYDRATED");
+    if (this.temperature >= 43) effects.push("OVERHEATING");
+    if (this.temperature <= 0) effects.push("FREEZING");
+    if (this.stamina < 15) effects.push("EXHAUSTED");
+    this.effects = effects;
   }
 
   setTemperature(value) {
@@ -110,10 +142,7 @@ export class SurvivalSystem {
 
   render() {
     for (const [name, value] of Object.entries({
-      health: this.health,
-      stamina: this.stamina,
-      hunger: this.hunger,
-      water: this.water
+      health: this.health, stamina: this.stamina, hunger: this.hunger, water: this.water
     })) {
       const rounded = Math.round(value);
       const element = this.elements[name];
@@ -124,5 +153,9 @@ export class SurvivalSystem {
     if (this.elements.food) this.elements.food.textContent = String(this.food);
     if (this.elements.drinks) this.elements.drinks.textContent = String(this.drinks);
     if (this.elements.medkits) this.elements.medkits.textContent = String(this.medkits);
+    if (this.elements.effects) {
+      this.elements.effects.textContent = this.effects.length ? this.effects.join(" · ") : "STATUS: STABLE";
+      this.elements.effects.classList.toggle("danger", this.effects.length > 0);
+    }
   }
 }
