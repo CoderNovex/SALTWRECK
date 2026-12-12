@@ -40,9 +40,9 @@ export class SurvivalSystem {
   }
 
   setDifficulty(level) {
-    if (!["easy", "normal", "hard"].includes(level)) return;
+    if (!["easy", "normal", "hard", "tornado"].includes(level)) return;
     this.difficulty = level;
-    this.notify("Survival difficulty: " + level.toUpperCase());
+    this.notify(level === "tornado" ? "TORNADO & DUSTY MODE ACTIVATED" : "Survival difficulty: " + level.toUpperCase());
     this.render();
   }
 
@@ -52,7 +52,8 @@ export class SurvivalSystem {
     const rates = {
       easy: { hunger: 0.015, water: 0.027, damage: 0.55 },
       normal: { hunger: 0.025, water: 0.045, damage: 1 },
-      hard: { hunger: 0.04, water: 0.065, damage: 1.5 }
+      hard: { hunger: 0.04, water: 0.065, damage: 1.5 },
+      tornado: { hunger: 0.04, water: 0.065, damage: 1.5 }
     }[this.difficulty];
 
     this.hunger = Math.max(0, this.hunger - rates.hunger * dt);
