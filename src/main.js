@@ -69,7 +69,8 @@ try {
     stick: document.querySelector("#stick"),
     lookZone: document.querySelector("#look-zone"),
     jumpButton: document.querySelector("#jump-button"),
-    sprintButton: document.querySelector("#sprint-button")
+    sprintButton: document.querySelector("#sprint-button"),
+    crouchButton: document.querySelector("#crouch-button")
   });
   const survival = new SurvivalSystem();
 
