@@ -110,18 +110,19 @@ try {
     nearest.collected = true;
     scene.remove(nearest.mesh);
     survival.addItem(nearest.type);
+    player.playAction("pickup");
     pickupHint.textContent = "";
   }
   interactButton.addEventListener("click", tryPickup);
   addEventListener("keydown", event => {
     if (event.code === "KeyE" && !event.repeat) tryPickup();
-    if (event.code === "Digit1") survival.consume("food");
-    if (event.code === "Digit2") survival.consume("water");
-    if (event.code === "Digit3") survival.consume("medkit");
+    if (event.code === "Digit1") { survival.consume("food"); player.playAction("eat"); }
+    if (event.code === "Digit2") { survival.consume("water"); player.playAction("drink"); }
+    if (event.code === "Digit3") { survival.consume("medkit"); player.playAction("medkit"); }
   });
-  document.querySelector("#eat-button").addEventListener("click", () => survival.consume("food"));
-  document.querySelector("#drink-button").addEventListener("click", () => survival.consume("water"));
-  document.querySelector("#medkit-button").addEventListener("click", () => survival.consume("medkit"));
+  document.querySelector("#eat-button").addEventListener("click", () => { survival.consume("food"); player.playAction("eat"); });
+  document.querySelector("#drink-button").addEventListener("click", () => { survival.consume("water"); player.playAction("drink"); });
+  document.querySelector("#medkit-button").addEventListener("click", () => { survival.consume("medkit"); player.playAction("medkit"); });
 
   const toggleButton = document.querySelector("#camera-toggle");
   const modeLabel = document.querySelector("#mode-label");
