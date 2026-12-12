@@ -73,6 +73,55 @@ try {
   });
   const survival = new SurvivalSystem();
 
+  // Simple low-poly supplies: walk close and press E / tap INTERACT.
+  const pickups = [];
+  const pickupTypes = [
+    { type: "food", x: -3, z: -5, color: 0xb87938, shape: new THREE.BoxGeometry(0.42, 0.42, 0.42) },
+    { type: "water", x: 3, z: -9, color: 0x398eae, shape: new THREE.CylinderGeometry(0.16, 0.16, 0.48, 7) },
+    { type: "medkit", x: -5, z: -14, color: 0xb84b43, shape: new THREE.BoxGeometry(0.48, 0.32, 0.42) },
+    { type: "food", x: 7, z: -19, color: 0xb87938, shape: new THREE.BoxGeometry(0.42, 0.42, 0.42) },
+    { type: "water", x: -9, z: -23, color: 0x398eae, shape: new THREE.CylinderGeometry(0.16, 0.16, 0.48, 7) }
+  ];
+  for (const item of pickupTypes) {
+    const mesh = new THREE.Mesh(item.shape, new THREE.MeshStandardMaterial({ color: item.color, roughness: 0.75 }));
+    mesh.position.set(item.x, 0.35, item.z);
+    scene.add(mesh);
+    pickups.push({ ...item, mesh, collected: false });
+  }
+
+  const interactButton = document.querySelector("#interact-button");
+  const pickupHint = document.querySelector("#pickup-hint");
+  function tryPickup() {
+    let nearest = null;
+    let nearestDistance = 2.5;
+    for (const item of pickups) {
+      if (item.collected) continue;
+      const distance = Math.hypot(player.position.x - item.x, player.position.z - item.z);
+      if (distance < nearestDistance) {
+        nearest = item;
+        nearestDistance = distance;
+      }
+    }
+    if (!nearest) {
+      survival.notify("Nothing nearby to collect");
+      return;
+    }
+    nearest.collected = true;
+    scene.remove(nearest.mesh);
+    survival.addItem(nearest.type);
+    pickupHint.textContent = "";
+  }
+  interactButton.addEventListener("click", tryPickup);
+  addEventListener("keydown", event => {
+    if (event.code === "KeyE" && !event.repeat) tryPickup();
+    if (event.code === "Digit1") survival.consume("food");
+    if (event.code === "Digit2") survival.consume("water");
+    if (event.code === "Digit3") survival.consume("medkit");
+  });
+  document.querySelector("#eat-button").addEventListener("click", () => survival.consume("food"));
+  document.querySelector("#drink-button").addEventListener("click", () => survival.consume("water"));
+  document.querySelector("#medkit-button").addEventListener("click", () => survival.consume("medkit"));
+
   const toggleButton = document.querySelector("#camera-toggle");
   const modeLabel = document.querySelector("#mode-label");
   function updateModeUI() {
@@ -89,10 +138,24 @@ try {
   function animate() {
     requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(), 0.04);
+    // Exposed salt flats are hot; standing close to a wreck gives partial shade.
+    let shaded = false;
+    for (let i = 0; i < 7; i++) {
+      const wx = (i - 3) * 9;
+      const wz = -28 - (i % 3) * 4;
+      if (Math.hypot(player.position.x - wx, player.position.z - wz) < 4.5) { shaded = true; break; }
+    }
+    survival.setTemperature(shaded ? 31 : 38);
     const rawInput = input.getState();
     const movementInput = survival.update(dt, rawInput);
     player.update(dt, movementInput, cameraRig.yaw);
     cameraRig.update(dt, input.consumeLook());
+
+    let nearby = false;
+    for (const item of pickups) {
+      if (!item.collected && Math.hypot(player.position.x - item.x, player.position.z - item.z) < 2.5) { nearby = true; break; }
+    }
+    pickupHint.textContent = nearby ? "SUPPLY NEARBY · INTERACT" : "";
     if (++frame % 6 === 0) survival.render();
     if (frame % 2 === 0) renderer.render(scene, camera);
   }
