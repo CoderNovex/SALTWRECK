@@ -56,3 +56,19 @@ canvas { display:block; width:100%; height:100%; }
   #mobile-actions { right:12px; bottom:18px; }
   #move-zone { bottom:22px; }
 }
+
+#status-effects { position:absolute; z-index:4; top:242px; left:14px; max-width:min(270px,65vw); padding:6px 9px; border-radius:5px; background:#10191bdc; color:#a9c6a1; font-size:9px; letter-spacing:.7px; }
+#status-effects.danger { color:#ff9b7f; border:1px solid #b84b4366; }
+#difficulty-control { position:absolute; z-index:5; right:14px; top:112px; display:flex; align-items:center; gap:7px; padding:6px 8px; border-radius:5px; background:#172326dd; border:1px solid #c8ad7566; color:#d9c99b; font-size:9px; letter-spacing:.8px; }
+#difficulty-select { border:0; outline:0; background:#26383a; color:#f4e9c9; padding:5px 6px; border-radius:3px; font-size:10px; }
+#crouch-button:active { background:#8d743cdd; border-color:#f1d58c; }
+@media (pointer:fine) and (min-width:801px) {
+  #difficulty-control { top:62px; right:14px; }
+  #status-effects { top:244px; }
+}
+@media (pointer:coarse), (max-width:800px) {
+  #difficulty-control { top:254px; right:12px; }
+  #status-effects { top:247px; max-width:48vw; font-size:8px; }
+  #hint { bottom:305px; }
+  #mobile-actions button { height:35px; }
+}
