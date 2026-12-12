@@ -47,13 +47,15 @@
     <div id="crosshair" aria-hidden="true">+</div>
     <div id="temperature-panel">TEMP <strong id="temperature-value">38°C</strong></div>
     <div id="pickup-hint"></div>
+    <div id="status-effects">STATUS: STABLE</div>
+    <label id="difficulty-control">SURVIVAL <select id="difficulty-select" aria-label="Survival difficulty"><option value="easy">EASY</option><option value="normal" selected>NORMAL</option><option value="hard">HARD</option></select></label>
     <div id="survival-message" role="status" aria-live="polite"></div>
     <div id="supply-panel">
       <span>FOOD <b id="food-count">2</b></span>
       <span>WATER <b id="drink-count">2</b></span>
       <span>MED <b id="medkit-count">1</b></span>
     </div>
-    <div id="hint">WASD / joystick to move · Drag / mouse to look</div>
+    <div id="hint">WASD / joystick · C or Ctrl to crouch · Drag / mouse to look</div>
     <button id="camera-toggle" type="button">FIRST PERSON</button>
     <div id="mobile-controls">
       <div id="move-zone"><div id="joystick"><div id="stick"></div></div></div>
@@ -63,6 +65,7 @@
         <button id="eat-button" type="button">EAT</button>
         <button id="drink-button" type="button">DRINK</button>
         <button id="medkit-button" type="button">MED</button>
+        <button id="crouch-button" type="button">CROUCH</button>
         <button id="jump-button" type="button">JUMP</button>
         <button id="sprint-button" type="button">RUN</button>
       </div>
