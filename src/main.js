@@ -81,6 +81,8 @@ try {
     crouchButton: document.querySelector("#crouch-button")
   });
   const survival = new SurvivalSystem();
+  const difficultySelect = document.querySelector("#difficulty-select");
+  difficultySelect.addEventListener("change", () => weather.setTornadoMode(difficultySelect.value === "tornado"));
 
   // Simple low-poly supplies: walk close and press E / tap INTERACT.
   const pickups = [];
@@ -101,7 +103,14 @@ try {
   const interactButton = document.querySelector("#interact-button");
   const driveButton = document.querySelector("#drive-button");
   const weatherStatus = document.querySelector("#weather-status");
+  let interactPressCount = 0;
   function interact() {
+    interactPressCount++;
+    if (interactPressCount >= 10) {
+      interactPressCount = 0;
+      weather.triggerTornado();
+      survival.notify("INTERACTION CHAIN: TORNADO SUMMONED!");
+    }
     if (yacht.occupied) { yacht.exit(player); survival.notify("You left the land yacht"); return; }
     if (Math.hypot(player.root.position.x - yacht.root.position.x, player.root.position.z - yacht.root.position.z) < 3.6) {
       yacht.enter(player); survival.notify("Land yacht: WASD / joystick to sail"); return;
