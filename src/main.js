@@ -54,7 +54,15 @@ try {
     scene.add(rock);
     const obstacle = { x, z, radius: radius + 0.2, lifted: false };
     obstacles.push(obstacle);
-    rockBodies.push({ mesh: rock, radius, lifted: false, obstacle });
+    rockBodies.push({
+      mesh: rock, radius, lifted: false, obstacle,
+      velocity: new THREE.Vector3(),
+      angularVelocity: new THREE.Vector3(
+        (Math.random() - 0.5) * 0.8,
+        (Math.random() - 0.5) * 0.8,
+        (Math.random() - 0.5) * 0.8
+      )
+    });
   }
 
   const horizonMaterial = new THREE.MeshStandardMaterial({ color: 0x77786f, roughness: 1 });
