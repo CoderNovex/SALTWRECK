@@ -46,7 +46,7 @@ export class PlayerController {
       .addScaledVector(forward, input.y);
     if (desired.lengthSq() > 1) desired.normalize();
 
-    const speed = input.sprint ? this.runSpeed : this.walkSpeed;
+    const speed = input.sprint && desired.lengthSq() > 0.01 ? this.runSpeed : this.walkSpeed;
     const targetX = desired.x * speed;
     const targetZ = desired.z * speed;
     this.velocity.x = THREE.MathUtils.damp(this.velocity.x, targetX, this.acceleration, dt);
