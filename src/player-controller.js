@@ -147,6 +147,7 @@ export class PlayerController {
 
   collides(x, z) {
     for (const obstacle of this.obstacles) {
+      if (obstacle.lifted) continue;
       const dx = x - obstacle.x, dz = z - obstacle.z;
       const min = this.radius + obstacle.radius;
       if (dx * dx + dz * dz < min * min) return true;
