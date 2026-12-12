@@ -73,6 +73,27 @@
     <div id="loading">Loading salt flats…</div>
     <div id="error" role="alert" hidden></div>
   </main>
+  <script>
+    (() => {
+      const showStartupError = (message) => {
+        const loading = document.querySelector("#loading");
+        const error = document.querySelector("#error");
+        if (loading) loading.hidden = true;
+        if (error) {
+          error.hidden = false;
+          error.textContent = "SALTWRECK could not start. " + message +
+            " Check your connection and try reloading.";
+        }
+      };
+      window.addEventListener("error", (event) => {
+        showStartupError(event.message || "A script failed to load.");
+      });
+      window.addEventListener("unhandledrejection", (event) => {
+        const reason = event.reason;
+        showStartupError(reason && reason.message ? reason.message : "A module failed to load.");
+      });
+    })();
+  </script>
   <script type="module" src="./src/main.js"></script>
 </body>
 </html>
