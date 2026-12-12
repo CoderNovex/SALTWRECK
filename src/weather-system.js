@@ -164,6 +164,7 @@ export class WeatherSystem {
         const rz = rock.mesh.position.z - this.tornadoGroup.position.z;
         if (Math.hypot(rx, rz) < 6) {
           rock.lifted = true;
+          if (rock.obstacle) rock.obstacle.lifted = true;
           rock.mesh.position.y = Math.min(5.5, rock.mesh.position.y + dt * 2.8);
           rock.mesh.position.x += -rz * dt * 0.7;
           rock.mesh.position.z += rx * dt * 0.7;
@@ -172,6 +173,16 @@ export class WeatherSystem {
       if (this.tornado.time <= 0) {
         this.tornado = null;
         this.tornadoGroup.visible = false;
+      }
+    }
+    if (!this.tornado) {
+      for (const rock of rocks) {
+        if (!rock.lifted) continue;
+        rock.mesh.position.y = Math.max(rock.radius * 0.62, rock.mesh.position.y - dt * 3.2);
+        if (rock.mesh.position.y <= rock.radius * 0.62 + 0.01) {
+          rock.lifted = false;
+          if (rock.obstacle) rock.obstacle.lifted = false;
+        }
       }
     }
     return { wind: this.wind, storm: this.mode === "storm", tornado: Boolean(this.tornado) };
