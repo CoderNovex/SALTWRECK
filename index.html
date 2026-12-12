@@ -20,6 +20,30 @@
       <div class="brand">SALTWRECK <span>WALKING TEST</span></div>
       <div id="mode-label">THIRD PERSON</div>
     </div>
+
+    <section id="survival-hud" aria-label="Player status">
+      <div class="status-row health-row">
+        <span class="status-icon">+</span>
+        <div class="status-track"><div id="health-fill" class="status-fill"></div></div>
+        <span id="health-value" class="status-value">100</span>
+      </div>
+      <div class="status-row stamina-row">
+        <span class="status-icon">⚡</span>
+        <div class="status-track"><div id="stamina-fill" class="status-fill"></div></div>
+        <span id="stamina-value" class="status-value">100</span>
+      </div>
+      <div class="status-row hunger-row">
+        <span class="status-icon">◇</span>
+        <div class="status-track"><div id="hunger-fill" class="status-fill"></div></div>
+        <span id="hunger-value" class="status-value">100</span>
+      </div>
+      <div class="status-row water-row">
+        <span class="status-icon">◒</span>
+        <div class="status-track"><div id="water-fill" class="status-fill"></div></div>
+        <span id="water-value" class="status-value">100</span>
+      </div>
+    </section>
+
     <div id="crosshair" aria-hidden="true">+</div>
     <div id="hint">WASD / joystick to move · Drag / mouse to look</div>
     <button id="camera-toggle" type="button">FIRST PERSON</button>
