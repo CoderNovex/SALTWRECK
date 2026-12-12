@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
   <meta name="theme-color" content="#10191b">
-  <title>SALTWRECK — Walking Prototype</title>
+  <title>SALTWRECK — Salt Flat Prototype</title>
   <link rel="stylesheet" href="./style.css">
   <script type="importmap">
     {
@@ -48,6 +48,7 @@
     <div id="temperature-panel">TEMP <strong id="temperature-value">38°C</strong></div>
     <div id="pickup-hint"></div>
     <div id="status-effects">STATUS: STABLE</div>
+    <div id="weather-status">WIND · CALM</div>
     <label id="difficulty-control">SURVIVAL <select id="difficulty-select" aria-label="Survival difficulty"><option value="easy">EASY</option><option value="normal" selected>NORMAL</option><option value="hard">HARD</option></select></label>
     <div id="survival-message" role="status" aria-live="polite"></div>
     <div id="supply-panel">
@@ -62,6 +63,7 @@
       <div id="look-zone" aria-label="Drag to look"></div>
       <div id="mobile-actions">
         <button id="interact-button" type="button">INTERACT</button>
+        <button id="drive-button" type="button">DRIVE</button>
         <button id="eat-button" type="button">EAT</button>
         <button id="drink-button" type="button">DRINK</button>
         <button id="medkit-button" type="button">MED</button>
