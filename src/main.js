@@ -97,8 +97,17 @@ try {
   });
   const survival = new SurvivalSystem();
   const difficultySelect = document.querySelector("#difficulty-select");
-  difficultySelect.addEventListener("change", () => weather.setDifficulty(difficultySelect.value));
-  weather.setDifficulty(difficultySelect.value);
+  const flightHint = document.querySelector("#hint");
+  function applyGameMode() {
+    const tornadoMode = difficultySelect.value === "tornado";
+    weather.setDifficulty(difficultySelect.value);
+    player.setFlightMode(tornadoMode);
+    flightHint.textContent = tornadoMode
+      ? "FLIGHT: HOLD JUMP TO FLY UP · HOLD CROUCH TO FLY DOWN · WASD / JOYSTICK TO EXPLORE"
+      : "WASD / joystick · C or Ctrl to crouch · Drag / mouse to look";
+  }
+  difficultySelect.addEventListener("change", applyGameMode);
+  applyGameMode();
 
   // Simple low-poly supplies: walk close and press E / tap INTERACT.
   const pickups = [];
