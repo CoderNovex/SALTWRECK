@@ -228,8 +228,16 @@ try {
     if (++frame % 6 === 0) survival.render();
     if (frame % 2 === 0) renderer.render(scene, camera);
   }
-  animate();
-  loading.remove();
+  const titleScreen = document.querySelector("#title-screen");
+  const playButton = document.querySelector("#play-button");
+  let gameStarted = false;
+  playButton.addEventListener("click", () => {
+    if (gameStarted) return;
+    gameStarted = true;
+    titleScreen.classList.add("leaving");
+    loading.remove();
+    animate();
+  });
 
   addEventListener("resize", () => {
     camera.aspect = innerWidth / innerHeight;
