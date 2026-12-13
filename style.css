@@ -108,3 +108,23 @@ canvas { display:block; width:100%; height:100%; }
 @keyframes dune-drift { from { margin-left:-2%; } to { margin-left:2%; } }
 @keyframes haze-slide { from { background-position:0 0; } to { background-position:180px 40px; } }
 @media (prefers-reduced-motion: reduce) { .dune,.sand-haze { animation:none !important; } }
+
+#minimap {
+  position:absolute;
+  z-index:5;
+  top:14px;
+  right:14px;
+  width:clamp(112px, 22vw, 150px);
+  height:clamp(112px, 22vw, 150px);
+  border:1px solid #d9c99b99;
+  border-radius:8px;
+  background:#161d1b;
+  box-shadow:0 4px 18px #0006;
+  pointer-events:none;
+}
+@media (pointer:coarse), (max-width:800px) {
+  #minimap { top:48px; right:10px; width:112px; height:112px; }
+}
+@media (pointer:fine) and (min-width:801px) {
+  #minimap { top:112px; }
+}
