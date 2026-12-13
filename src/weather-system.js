@@ -13,6 +13,8 @@ export class WeatherSystem {
     this.tornado = null;
     this.damageCooldown = 0;
     this.tornadoMode = false;
+    this.hardMode = false;
+    this.gustClock = 0;
     this.windLines = new THREE.LineSegments(
       new THREE.BufferGeometry(),
       new THREE.LineBasicMaterial({ color: 0xe8dfc6, transparent: true, opacity: 0.42 })
@@ -48,6 +50,12 @@ export class WeatherSystem {
       this.tornadoRocks.push(rock);
     }
     this.tornadoGroup.visible = false;
+  }
+
+  setDifficulty(level) {
+    this.hardMode = level === "hard" || level === "tornado";
+    this.setTornadoMode(level === "tornado");
+    if (this.hardMode) this.nextWeather = Math.min(this.nextWeather, 18);
   }
 
   setTornadoMode(enabled) {
@@ -107,8 +115,8 @@ export class WeatherSystem {
 
     if (this.mode === "clear" && this.nextWeather <= 0) {
       this.startStorm();
-      this.nextWeather = this.tornadoMode ? 28 + Math.random() * 42 : 55 + Math.random() * 100;
-      if (this.tornadoCooldown <= 0 && Math.random() < (this.tornadoMode ? 0.78 : 0.42)) {
+      this.nextWeather = this.tornadoMode ? 20 + Math.random() * 28 : this.hardMode ? 30 + Math.random() * 45 : 55 + Math.random() * 100;
+      if (this.tornadoCooldown <= 0 && Math.random() < (this.tornadoMode ? 0.88 : this.hardMode ? 0.68 : 0.42)) {
         this.startTornado();
         this.tornadoCooldown = this.tornadoMode ? 55 + Math.random() * 75 : 110 + Math.random() * 150;
       }
@@ -150,6 +158,19 @@ export class WeatherSystem {
     }
     this.dustGeometry.attributes.position.needsUpdate = true;
 
+    if (this.mode === "storm" && this.hardMode && !this.tornado) {
+      this.gustClock += dt;
+      const gust = Math.max(0, Math.sin(this.gustClock * 2.1)) ** 5;
+      const dx = player.root.position.x;
+      const dz = player.root.position.z;
+      if (gust > 0.72 && Math.hypot(dx, dz) < 18) {
+        player.verticalVelocity = Math.max(player.verticalVelocity, 6.8 + gust * 3.2);
+        player.root.position.x += this.wind.x * gust * 3.4 * dt;
+        player.root.position.z += this.wind.z * gust * 3.4 * dt;
+        player.grounded = false;
+      }
+    }
+
     if (this.tornado) {
       this.tornado.time -= dt;
       this.tornado.phase += dt * 1.7;
@@ -168,7 +189,12 @@ export class WeatherSystem {
         const pull = (1 - distance / 5.5);
         player.root.position.x += -dx * pull * 0.55 * dt + this.wind.x * pull * 1.5 * dt;
         player.root.position.z += -dz * pull * 0.55 * dt + this.wind.z * pull * 1.5 * dt;
-        player.verticalVelocity = Math.max(player.verticalVelocity, pull * 5.2);
+        player.verticalVelocity = Math.max(player.verticalVelocity, pull * (this.hardMode ? 13.5 : 8.5));
+        if (this.hardMode) {
+          const orbit = this.tornado.phase * 1.8;
+          player.root.position.x += Math.cos(orbit) * pull * 2.8 * dt;
+          player.root.position.z += Math.sin(orbit) * pull * 2.8 * dt;
+        }
         player.grounded = false;
       }
       if (distance < 2.7 && this.damageCooldown <= 0) {
