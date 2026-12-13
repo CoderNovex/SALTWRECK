@@ -5,6 +5,7 @@ import { CameraController } from "./camera-controller.js";
 import { SurvivalSystem } from "./survival-system.js";
 import { WeatherSystem } from "./weather-system.js";
 import { LandYacht } from "./land-yacht.js";
+import { WorldChunkRenderer } from "./world-chunk-renderer.js";
 
 const loading = document.querySelector("#loading");
 const errorBox = document.querySelector("#error");
@@ -41,6 +42,12 @@ try {
   grid.material.opacity = 0.22;
   scene.add(grid);
 
+  const chunkRenderer = new WorldChunkRenderer(scene, {
+    chunkSize: 20,
+    nearDistance: 30,
+    forwardDistance: 64,
+    forwardHalfWidth: 30
+  });
   const obstacles = [];
   const rockBodies = [];
   const rockMaterial = new THREE.MeshStandardMaterial({ color: 0x69695f, roughness: 1 });
@@ -51,7 +58,7 @@ try {
     const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(radius, 0), rockMaterial);
     rock.position.set(x, radius * 0.62, z);
     rock.rotation.set(i * 0.3, i * 0.7, i * 0.2);
-    scene.add(rock);
+    chunkRenderer.register(rock);
     const obstacle = { x, z, radius: radius + 0.2, lifted: false };
     obstacles.push(obstacle);
     rockBodies.push({
@@ -70,7 +77,7 @@ try {
     const wreck = new THREE.Mesh(new THREE.BoxGeometry(3 + i % 2, 1.2, 1.5), horizonMaterial);
     wreck.position.set((i - 3) * 9, 0.6, -28 - (i % 3) * 4);
     wreck.rotation.y = (i % 2 ? 1 : -1) * 0.18;
-    scene.add(wreck);
+    chunkRenderer.register(wreck);
   }
 
   const player = new PlayerController(scene);
@@ -104,7 +111,7 @@ try {
   for (const item of pickupTypes) {
     const mesh = new THREE.Mesh(item.shape, new THREE.MeshStandardMaterial({ color: item.color, roughness: 0.75 }));
     mesh.position.set(item.x, 0.35, item.z);
-    scene.add(mesh);
+    chunkRenderer.register(mesh);
     pickups.push({ ...item, mesh, collected: false });
   }
 
@@ -143,7 +150,7 @@ try {
       return;
     }
     nearest.collected = true;
-    scene.remove(nearest.mesh);
+    nearest.mesh.parent?.remove(nearest.mesh);
     survival.addItem(nearest.type);
     player.playAction("pickup");
     pickupHint.textContent = "";
@@ -210,6 +217,7 @@ try {
     }
     if (weatherStatus) weatherStatus.textContent = weatherState.tornado ? "TORNADO WARNING" : weatherState.storm ? "SANDSTORM · SEEK COVER" : "WIND · " + Math.round(weatherState.wind.x * 100) / 100 + ", " + Math.round(weatherState.wind.z * 100) / 100;
     cameraRig.update(dt, input.consumeLook());
+    chunkRenderer.update(player.root.position, cameraRig.yaw, dt);
 
     let nearby = false;
     for (const item of pickups) {
