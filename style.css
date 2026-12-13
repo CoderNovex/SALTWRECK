@@ -82,3 +82,29 @@ canvas { display:block; width:100%; height:100%; }
   #weather-status { top:305px; max-width:48vw; font-size:8px; }
   #mobile-actions { max-height:58vh; overflow-y:auto; }
 }
+
+/* Animated desert title screen */
+#title-screen { position:absolute; z-index:20; inset:0; overflow:hidden; display:grid; place-items:center; isolation:isolate; background:linear-gradient(180deg,#e7bd7c 0%,#d99a5d 48%,#8b5940 100%); color:#fff0d2; transition:opacity .8s ease, visibility .8s ease; }
+#title-screen.leaving { opacity:0; visibility:hidden; pointer-events:none; }
+.menu-sky { position:absolute; inset:0; background:radial-gradient(ellipse at 72% 25%,#ffe7ae99 0 7%,transparent 29%),linear-gradient(180deg,#edc98f 0%,#dba36e 55%,#bd8057 100%); }
+.menu-sun { position:absolute; width:clamp(90px,14vw,180px); aspect-ratio:1; border-radius:50%; top:13%; right:17%; background:#ffe8b5; opacity:.72; box-shadow:0 0 75px 24px #ffe4a355; }
+.dune { position:absolute; left:-15%; width:130%; border-radius:50% 50% 0 0 / 20% 20% 0 0; }
+.dune-back { height:54%; bottom:13%; background:linear-gradient(165deg,#c98a57,#a96e49); animation:dune-drift 24s ease-in-out infinite alternate; }
+.dune-mid { height:43%; bottom:-1%; background:linear-gradient(170deg,#d69a60,#a96c45 75%); transform:translateX(-8%); animation:dune-drift 17s ease-in-out infinite alternate-reverse; }
+.dune-front { height:32%; bottom:-12%; background:linear-gradient(175deg,#e1ad70,#bd8050 68%,#9b6547); transform:translateX(5%); animation:dune-drift 21s ease-in-out infinite alternate; }
+.sand-haze { position:absolute; inset:0; opacity:.26; background:repeating-linear-gradient(175deg,transparent 0 18px,#fff0d21c 19px 20px); animation:haze-slide 12s linear infinite; }
+.menu-grain { position:absolute; inset:-50%; pointer-events:none; opacity:.12; background-image:radial-gradient(#fff 0.6px,transparent .8px); background-size:5px 5px; transform:rotate(-12deg); }
+.menu-content { position:relative; z-index:2; width:min(90%,620px); margin-top:-2vh; text-align:center; text-shadow:0 3px 22px #583d2b66; }
+.menu-kicker { font-size:10px; letter-spacing:5px; font-weight:700; color:#fff0d2; }
+.menu-content h1 { margin:14px 0 8px; font-size:clamp(42px,9vw,88px); line-height:.95; letter-spacing:clamp(5px,1.8vw,15px); font-weight:900; color:#fff0d5; }
+.menu-tagline { margin:16px 0 34px; font-size:clamp(9px,1.7vw,12px); letter-spacing:2.6px; color:#fff0d2; }
+.menu-actions { display:flex; flex-direction:column; align-items:center; gap:12px; }
+.menu-actions button { width:min(220px,70vw); min-height:48px; border:1px solid #fff0d2aa; border-radius:3px; background:#392b25cc; color:#fff0d2; font-size:12px; font-weight:800; letter-spacing:3px; cursor:pointer; transition:transform .18s,background .18s,border-color .18s; }
+.menu-actions #play-button { background:#f3d39c; border-color:#fff0d2; color:#493326; box-shadow:0 7px 24px #603e2944; }
+.menu-actions #play-button:hover { transform:translateY(-3px); background:#ffe4b5; }
+.menu-actions button:disabled { opacity:.78; cursor:default; }
+.menu-actions button span { margin-left:8px; font-size:8px; letter-spacing:1px; }
+.menu-footer { margin-top:clamp(42px,10vh,90px); font-size:9px; letter-spacing:4px; color:#fff0d2cc; }
+@keyframes dune-drift { from { margin-left:-2%; } to { margin-left:2%; } }
+@keyframes haze-slide { from { background-position:0 0; } to { background-position:180px 40px; } }
+@media (prefers-reduced-motion: reduce) { .dune,.sand-haze { animation:none !important; } }
