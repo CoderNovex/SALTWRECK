@@ -15,6 +15,9 @@ export class PlayerController {
     this.gravity = 18;
     this.verticalVelocity = 0;
     this.grounded = true;
+    this.flightMode = false;
+    this.flightSpeed = 7.5;
+    this.maxFlightHeight = 24;
     this.isCrouching = false;
     this.obstacles = [];
     this.walkClock = 0;
@@ -66,6 +69,13 @@ export class PlayerController {
 
   setObstacles(obstacles) { this.obstacles = obstacles; }
 
+  setFlightMode(enabled) {
+    this.flightMode = Boolean(enabled);
+    if (!this.flightMode && this.root.position.y > 0) {
+      this.verticalVelocity = 0;
+    }
+  }
+
   playAction(name) {
     this.action = name;
     this.actionTime = name === "pickup" ? 0.65 : 0.9;
@@ -110,7 +120,7 @@ export class PlayerController {
     const desired = new THREE.Vector3().addScaledVector(right, input.x).addScaledVector(forward, input.y);
     if (desired.lengthSq() > 1) desired.normalize();
 
-    this.isCrouching = Boolean(input.crouch);
+    this.isCrouching = this.flightMode ? false : Boolean(input.crouch);
     const targetHeight = this.isCrouching ? 0.68 : 1;
     this.mesh.scale.y = THREE.MathUtils.damp(this.mesh.scale.y, targetHeight, 12, dt);
     const speed = this.isCrouching ? this.crouchSpeed : (input.sprint && desired.lengthSq() > 0.01 ? this.runSpeed : this.walkSpeed);
@@ -133,14 +143,31 @@ export class PlayerController {
       this.root.rotation.y += angleDelta * (1 - Math.exp(-12 * dt));
     }
 
-    if (input.jump && this.grounded && !this.isCrouching) {
-      this.verticalVelocity = 6.2;
-      this.grounded = false;
-    }
-    this.verticalVelocity -= this.gravity * dt;
-    this.root.position.y += this.verticalVelocity * dt;
-    if (this.root.position.y <= 0) {
-      this.root.position.y = 0; this.verticalVelocity = 0; this.grounded = true;
+    if (this.flightMode) {
+      // In flight mode, hold jump to rise and crouch to descend.
+      const verticalInput = (input.jump ? 1 : 0) - (input.crouch ? 1 : 0);
+      this.verticalVelocity = verticalInput * this.flightSpeed;
+      this.root.position.y = THREE.MathUtils.clamp(
+        this.root.position.y + this.verticalVelocity * dt,
+        0,
+        this.maxFlightHeight
+      );
+      if (this.root.position.y === 0 && verticalInput <= 0) {
+        this.verticalVelocity = 0;
+        this.grounded = true;
+      } else {
+        this.grounded = false;
+      }
+    } else {
+      if (input.jump && this.grounded && !this.isCrouching) {
+        this.verticalVelocity = 6.2;
+        this.grounded = false;
+      }
+      this.verticalVelocity -= this.gravity * dt;
+      this.root.position.y += this.verticalVelocity * dt;
+      if (this.root.position.y <= 0) {
+        this.root.position.y = 0; this.verticalVelocity = 0; this.grounded = true;
+      }
     }
     this.updateAnimation(dt);
   }
