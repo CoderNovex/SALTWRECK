@@ -97,7 +97,8 @@ try {
   });
   const survival = new SurvivalSystem();
   const difficultySelect = document.querySelector("#difficulty-select");
-  difficultySelect.addEventListener("change", () => weather.setTornadoMode(difficultySelect.value === "tornado"));
+  difficultySelect.addEventListener("change", () => weather.setDifficulty(difficultySelect.value));
+  weather.setDifficulty(difficultySelect.value);
 
   // Simple low-poly supplies: walk close and press E / tap INTERACT.
   const pickups = [];
@@ -177,6 +178,58 @@ try {
   toggleButton.addEventListener("click", () => { cameraRig.toggle(); updateModeUI(); });
   updateModeUI();
 
+  const miniMap = document.querySelector("#minimap");
+  const miniMapContext = miniMap.getContext("2d");
+  const mapWorld = (x, z) => ({
+    x: (x + 45) / 90 * miniMap.width,
+    y: (z + 45) / 90 * miniMap.height
+  });
+  function drawMiniMap() {
+    const ctx = miniMapContext;
+    const w = miniMap.width, h = miniMap.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "rgba(22, 29, 27, 0.9)";
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = "rgba(226, 211, 174, 0.14)";
+    ctx.lineWidth = 1;
+    for (let i = 1; i < 6; i++) {
+      const p = i * w / 6;
+      ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, h); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(w, p); ctx.stroke();
+    }
+    ctx.strokeStyle = "rgba(232, 218, 184, 0.55)";
+    ctx.strokeRect(1, 1, w - 2, h - 2);
+    for (const rock of rockBodies) {
+      const p = mapWorld(rock.mesh.position.x, rock.mesh.position.z);
+      ctx.fillStyle = "#77796f";
+      ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
+    }
+    for (let i = 0; i < 7; i++) {
+      const p = mapWorld((i - 3) * 9, -28 - (i % 3) * 4);
+      ctx.fillStyle = "#b58b63";
+      ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
+    }
+    for (const item of pickups) {
+      if (item.collected) continue;
+      const p = mapWorld(item.x, item.z);
+      ctx.fillStyle = item.type === "water" ? "#67c6dd" : item.type === "medkit" ? "#df7869" : "#d5b66e";
+      ctx.beginPath(); ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2); ctx.fill();
+    }
+    if (weather.tornado) {
+      const p = mapWorld(weather.tornado.x, weather.tornado.z);
+      ctx.strokeStyle = "#e5d9bb";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 6, 0, Math.PI * 2); ctx.stroke();
+    }
+    const playerPoint = mapWorld(player.root.position.x, player.root.position.z);
+    ctx.save();
+    ctx.translate(playerPoint.x, playerPoint.y);
+    ctx.rotate(-player.root.rotation.y);
+    ctx.fillStyle = "#f4d58d";
+    ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(4.5, 5); ctx.lineTo(0, 3); ctx.lineTo(-4.5, 5); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
   const clock = new THREE.Clock();
   let frame = 0;
   function animate() {
@@ -218,6 +271,7 @@ try {
     if (weatherStatus) weatherStatus.textContent = weatherState.tornado ? "TORNADO WARNING" : weatherState.storm ? "SANDSTORM · SEEK COVER" : "WIND · " + Math.round(weatherState.wind.x * 100) / 100 + ", " + Math.round(weatherState.wind.z * 100) / 100;
     cameraRig.update(dt, input.consumeLook());
     chunkRenderer.update(player.root.position, cameraRig.yaw, dt);
+    drawMiniMap();
 
     let nearby = false;
     for (const item of pickups) {
