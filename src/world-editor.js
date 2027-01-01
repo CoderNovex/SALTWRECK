@@ -1,11 +1,12 @@
 import * as THREE from "three";
 
 export class WorldEditor {
-  constructor({ scene, camera, canvas, panel, onExit }) {
+  constructor({ scene, camera, canvas, panel, chunkRenderer, onExit }) {
     this.scene = scene;
     this.camera = camera;
     this.canvas = canvas;
     this.panel = panel;
+    this.chunkRenderer = chunkRenderer;
     this.onExit = onExit;
     this.active = false;
     this.objects = [];
@@ -30,6 +31,8 @@ export class WorldEditor {
     this.scene.add(this.gizmo);
     this.status = panel.querySelector("#editor-tool-status");
     this.assetSelect = panel.querySelector("#editor-asset");
+    this.scaleInputs = ["x","y","z"].map(axis => panel.querySelector("#editor-scale-" + axis));
+    this.lockToggle = panel.querySelector("#editor-lock");
     this.bindUI();
   }
 
@@ -44,8 +47,18 @@ export class WorldEditor {
     button("#editor-river-finish", () => this.finishRiver());
     button("#editor-select", () => this.status.textContent = "SELECT OBJECT · DRAG THE RED, GREEN OR BLUE AXIS");
     button("#editor-rotate", () => this.rotateSelected());
-    button("#editor-scale", () => this.scaleSelected());
+    button("#editor-settle", () => this.settleSelected());
     button("#editor-duplicate", () => this.duplicateSelected());
+    this.scaleInputs.forEach((input, index) => input?.addEventListener("input", () => {
+      if (!this.selected) return;
+      this.selected.scale.setComponent(index, Number(input.value));
+      this.syncGizmo();
+    }));
+    this.lockToggle?.addEventListener("change", () => {
+      if (!this.selected) return;
+      this.selected.userData.editorLocked = this.lockToggle.checked;
+      this.status.textContent = this.lockToggle.checked ? "OBJECT LOCKED · SETTLE WILL SKIP IT" : "OBJECT UNLOCKED";
+    });
     button("#editor-delete", () => this.deleteSelected());
     button("#editor-save", () => this.save());
     button("#editor-load", () => this.load());
@@ -271,6 +284,7 @@ export class WorldEditor {
 
   enter() {
     this.active = true;
+    this.refreshWorldObjects();
     this.panel.hidden = false;
     this.panel.style.display = "block";
     this.panel.style.visibility = "visible";
@@ -328,12 +342,35 @@ export class WorldEditor {
     return this.setRayFromEvent(event).intersectPlane(this.ground, hit) ? hit : null;
   }
 
+  refreshWorldObjects() {
+    const created = this.objects.filter(object => object.userData.editorCreated);
+    const world = [];
+    if (this.chunkRenderer) {
+      for (const chunk of this.chunkRenderer.chunks.values()) {
+        for (const object of chunk.group.children) {
+          if (!object.userData.noEditorSelect) world.push(object);
+        }
+      }
+    }
+    for (const object of this.scene.children) {
+      if (object.userData.editorWorldObject) world.push(object);
+    }
+    this.objects = [...new Set([...world, ...created])];
+  }
+
+  findSelectableRoot(hitObject) {
+    let node = hitObject;
+    while (node && node.parent && node.parent !== this.scene) {
+      if (this.objects.includes(node)) return node;
+      node = node.parent;
+    }
+    return this.objects.includes(node) ? node : null;
+  }
+
   handleWorldTap(event) {
     this.setRayFromEvent(event);
     const hits = this.raycaster.intersectObjects(this.objects, true);
-    const root = hits.length
-      ? this.objects.find(object => object === hits[0].object || object.getObjectById(hits[0].object.id))
-      : null;
+    const root = hits.length ? this.findSelectableRoot(hits[0].object) : null;
     if (root) {
       this.select(root);
       return;
@@ -427,6 +464,7 @@ export class WorldEditor {
     object.position.copy(this.camera.position).addScaledVector(direction, 13);
     object.position.y = 0;
     this.scene.add(object);
+    object.userData.editorCreated = true;
     this.objects.push(object);
     this.select(object);
   }
@@ -483,8 +521,10 @@ export class WorldEditor {
     this.selected = object || null;
     this.syncGizmo();
     if (object) {
-      this.status.textContent = "SELECTED: " + (object.userData.editorAsset || "OBJECT").toUpperCase() +
-        " · DRAG RED X / GREEN Y / BLUE Z";
+      this.lockToggle.checked = !!object.userData.editorLocked;
+      this.scaleInputs.forEach((input, index) => { if (input) input.value = object.scale.getComponent(index).toFixed(2); });
+      this.status.textContent = "SELECTED: " + (object.userData.editorAsset || object.name || "WORLD OBJECT").toUpperCase() +
+        " · DRAG AXES OR USE SIZE SLIDERS";
     }
   }
 
@@ -492,14 +532,65 @@ export class WorldEditor {
     if (this.selected) this.selected.rotation.y += Math.PI / 4;
   }
   scaleSelected() {
-    if (this.selected) this.selected.scale.multiplyScalar(1.15);
+    if (this.selected) {
+      this.selected.scale.multiplyScalar(1.15);
+      this.scaleInputs.forEach((input, index) => { if (input) input.value = this.selected.scale.getComponent(index).toFixed(2); });
+      this.syncGizmo();
+    }
   }
+
+  settleSelected() {
+    if (!this.selected) {
+      this.status.textContent = "SELECT A TERRAIN PIECE FIRST";
+      return;
+    }
+    if (this.selected.userData.editorLocked) {
+      this.status.textContent = "THIS OBJECT IS LOCKED · UNLOCK IT BEFORE SETTLE";
+      return;
+    }
+    const terrain = this.objects.filter(object =>
+      object !== this.selected &&
+      !object.userData.editorLocked &&
+      (object.userData.editorAsset?.startsWith("plate-") || object.userData.editorTerrain)
+    );
+    if (!terrain.length) {
+      this.status.textContent = "NO NEARBY TERRAIN TO MATCH · PLACE A LAND PIECE FIRST";
+      return;
+    }
+
+    const box = new THREE.Box3().setFromObject(this.selected);
+    const footprint = [
+      new THREE.Vector3(box.min.x, box.max.y + 80, box.min.z),
+      new THREE.Vector3(box.min.x, box.max.y + 80, box.max.z),
+      new THREE.Vector3(box.max.x, box.max.y + 80, box.min.z),
+      new THREE.Vector3(box.max.x, box.max.y + 80, box.max.z),
+      new THREE.Vector3((box.min.x + box.max.x) * 0.5, box.max.y + 80, (box.min.z + box.max.z) * 0.5)
+    ];
+    const heights = [];
+    for (const sample of footprint) {
+      const ray = new THREE.Raycaster(sample, new THREE.Vector3(0,-1,0), 0, 180);
+      const hits = ray.intersectObjects(terrain, true);
+      if (hits.length) heights.push(hits[0].point.y);
+    }
+    if (!heights.length) {
+      this.status.textContent = "NO TERRAIN SURFACE FOUND UNDER THIS PIECE";
+      return;
+    }
+    const targetY = heights.reduce((sum,value)=>sum+value,0)/heights.length;
+    const currentBottom = box.min.y;
+    this.selected.position.y += targetY - currentBottom;
+    this.syncGizmo();
+    this.status.textContent = "SETTLED TO NEARBY TERRAIN · LOCK OBJECTS TO EXCLUDE THEM";
+  }
+
   duplicateSelected() {
     if (!this.selected) return;
     const clone = this.selected.clone(true);
     clone.position.x += 2.5;
     clone.position.z += 2.5;
     this.scene.add(clone);
+    clone.userData.editorCreated = true;
+    clone.userData.editorLocked = false;
     this.objects.push(clone);
     this.select(clone);
   }
@@ -515,7 +606,7 @@ export class WorldEditor {
   }
 
   save() {
-    const data = this.objects.map(object => ({
+    const data = this.objects.filter(object => object.userData.editorCreated).map(object => ({
       type: object.userData.editorAsset,
       position: object.position.toArray(),
       rotation: object.rotation.toArray(),
