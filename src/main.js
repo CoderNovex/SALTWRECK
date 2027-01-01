@@ -151,6 +151,48 @@ try {
   saltReflection.material.opacity = 0.42;
   scene.add(saltReflection);
 
+  // Lightweight airborne salt/dust particles, reused around the player.
+  const dustCount = 180;
+  const dustPositions = new Float32Array(dustCount * 3);
+  const dustDrift = new Float32Array(dustCount * 2);
+  for (let i = 0; i < dustCount; i++) {
+    dustPositions[i * 3] = (Math.random() - 0.5) * 44;
+    dustPositions[i * 3 + 1] = 0.35 + Math.random() * 5.5;
+    dustPositions[i * 3 + 2] = (Math.random() - 0.5) * 44;
+    dustDrift[i * 2] = (Math.random() - 0.5) * 0.22;
+    dustDrift[i * 2 + 1] = (Math.random() - 0.5) * 0.22;
+  }
+  const dustGeometry = new THREE.BufferGeometry();
+  dustGeometry.setAttribute("position", new THREE.BufferAttribute(dustPositions, 3));
+  const dustMaterial = new THREE.PointsMaterial({
+    color: 0xd9c9a5, size: 0.085, transparent: true, opacity: 0.24,
+    depthWrite: false, sizeAttenuation: true
+  });
+  const saltDust = new THREE.Points(dustGeometry, dustMaterial);
+  saltDust.frustumCulled = false;
+  scene.add(saltDust);
+
+  function updateSaltDust(dt, wind, storm) {
+    const positions = dustGeometry.attributes.position.array;
+    const pushX = (wind?.x || 0) * dt * 0.65;
+    const pushZ = (wind?.z || 0) * dt * 0.65;
+    const centerX = player.root.position.x;
+    const centerZ = player.root.position.z;
+    for (let i = 0; i < dustCount; i++) {
+      const j = i * 3;
+      positions[j] += pushX + dustDrift[i * 2] * dt;
+      positions[j + 1] += Math.sin((frame + i) * 0.025) * dt * 0.035;
+      positions[j + 2] += pushZ + dustDrift[i * 2 + 1] * dt;
+      if (positions[j] - centerX > 24) positions[j] -= 48;
+      else if (positions[j] - centerX < -24) positions[j] += 48;
+      if (positions[j + 2] - centerZ > 24) positions[j + 2] -= 48;
+      else if (positions[j + 2] - centerZ < -24) positions[j + 2] += 48;
+      if (positions[j + 1] > 6.2) positions[j + 1] = 0.35;
+    }
+    dustGeometry.attributes.position.needsUpdate = true;
+    dustMaterial.opacity = storm ? 0.48 : 0.24;
+  }
+
   const chunkRenderer = new WorldChunkRenderer(scene, {
     chunkSize: 20,
     nearDistance: 30,
@@ -381,6 +423,7 @@ try {
     const rawInput = input.getState();
     const movementInput = survival.update(dt, rawInput);
     const weatherState = weather.update(dt, player, rockBodies, survival);
+    updateSaltDust(dt, weatherState.wind, weatherState.storm || weatherState.tornado);
     if (yacht.occupied) {
       yacht.update(dt, movementInput, weatherState.wind, weatherState.storm);
       player.root.position.copy(yacht.root.position);
