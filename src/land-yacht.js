@@ -8,7 +8,13 @@ export class LandYacht {
     // Temporary simple chassis only; replace this group with your own model later.
     const chassis = new THREE.Mesh(
       new THREE.BoxGeometry(1.8, 0.28, 2.7),
-      new THREE.MeshStandardMaterial({ color: 0x555b56, roughness: 0.9 })
+      new THREE.MeshPhysicalMaterial({
+        color: 0x555b56,
+        roughness: 0.34,
+        metalness: 0.18,
+        clearcoat: 0.95,
+        clearcoatRoughness: 0.12
+      })
     );
     chassis.position.y = 0.42;
     this.root.add(chassis);
