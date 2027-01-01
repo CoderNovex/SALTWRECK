@@ -340,6 +340,9 @@ export function createDesertEnvironment(scene, chunkRenderer) {
   const river = new THREE.Mesh(riverGeometry, riverMaterial);
   river.receiveShadow = true;
   river.userData.noGameShadows = true;
+  river.userData.editorWorldObject = true;
+  river.userData.editorTerrain = true;
+  river.name = "Main winding river";
   scene.add(river);
 
   const riverBankMaterial = new THREE.MeshStandardMaterial({ color: 0xb49a70, roughness: 1 });
@@ -365,6 +368,9 @@ export function createDesertEnvironment(scene, chunkRenderer) {
     const bank = new THREE.Mesh(bankGeometry, riverBankMaterial);
     bank.material.side = THREE.DoubleSide;
     bank.receiveShadow = true;
+    bank.userData.editorWorldObject = true;
+    bank.userData.editorTerrain = true;
+    bank.name = "River bank";
     scene.add(bank);
   }
 
@@ -381,6 +387,9 @@ export function createDesertEnvironment(scene, chunkRenderer) {
     const dune = makeDune(spec.w, spec.d, spec.h, spec.s, duneMaterial);
     dune.position.x = spec.x;
     dune.position.z = spec.z;
+    dune.userData.editorTerrain = true;
+    dune.userData.editorWorldObject = true;
+    dune.name = "Natural dune";
     chunkRenderer.register(dune);
   }
 
@@ -395,7 +404,11 @@ export function createDesertEnvironment(scene, chunkRenderer) {
     [39, 20, 9.0, 3.5]
   ];
   for (const [x, z, height, seed] of mesas) {
-    chunkRenderer.register(createMesa(x, z, height, seed, mesaMaterials));
+    const mesa = createMesa(x, z, height, seed, mesaMaterials);
+    mesa.userData.editorTerrain = true;
+    mesa.userData.editorWorldObject = true;
+    mesa.name = "Natural mesa";
+    chunkRenderer.register(mesa);
   }
 
   const wreckMaterials = {
