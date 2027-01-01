@@ -580,6 +580,10 @@ export class WorldEditor {
       this.status.textContent = "SELECT A TERRAIN PIECE FIRST";
       return;
     }
+    if (!this.selected.userData.editorCreated) {
+      this.status.textContent = "SETTLE ONLY CHANGES NEW EXTENSION PIECES · ORIGINAL WORLD PROTECTED";
+      return;
+    }
     if (this.selected.userData.editorLocked) {
       this.status.textContent = "THIS OBJECT IS LOCKED · UNLOCK IT BEFORE SETTLE";
       return;
