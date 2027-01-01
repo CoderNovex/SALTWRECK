@@ -18,9 +18,11 @@ const errorBox = document.querySelector("#error");
 
 try {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xb9b29b);
-  // Layered distance haze gives the salt flats a soft volumetric-style depth.
-  scene.fog = new THREE.FogExp2(0xb9b29b, 0.0105);
+  const clearDesertColor = new THREE.Color(0xb9b29b);
+  const stormDesertColor = new THREE.Color(0x8b806c);
+  scene.background = clearDesertColor.clone();
+  // Exponential distance haze, dynamically tuned for sunlight and dust storms.
+  scene.fog = new THREE.FogExp2(clearDesertColor.clone(), 0.0105);
 
   const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 120);
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "low-power" });
@@ -54,6 +56,7 @@ try {
   sun.shadow.bias = -0.00025;
   sun.shadow.normalBias = 0.025;
   sun.shadow.radius = 4;
+  const clearSunIntensity = 1.7;
   scene.add(sun);
 
   // HDR environment lighting: keep the stylized game background, use the HDRI for
@@ -444,6 +447,13 @@ try {
     const rawInput = input.getState();
     const movementInput = survival.update(dt, rawInput);
     const weatherState = weather.update(dt, player, rockBodies, survival);
+    const hazeTarget = weatherState.tornado ? 0.042 : weatherState.storm ? 0.028 : 0.0105;
+    const hazeColor = weatherState.storm || weatherState.tornado ? stormDesertColor : clearDesertColor;
+    const hazeBlend = Math.min(1, dt * 1.8);
+    scene.fog.density += (hazeTarget - scene.fog.density) * hazeBlend;
+    scene.fog.color.lerp(hazeColor, hazeBlend);
+    scene.background.lerp(hazeColor, hazeBlend);
+    sun.intensity += ((weatherState.storm || weatherState.tornado ? 0.72 : clearSunIntensity) - sun.intensity) * hazeBlend;
     updateSaltDust(dt, weatherState.wind, weatherState.storm || weatherState.tornado);
     if (yacht.occupied) {
       yacht.update(dt, movementInput, weatherState.wind, weatherState.storm);
