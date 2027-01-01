@@ -12,6 +12,7 @@ import { SurvivalSystem } from "./survival-system.js";
 import { WeatherSystem } from "./weather-system.js";
 import { LandYacht } from "./land-yacht.js";
 import { WorldChunkRenderer } from "./world-chunk-renderer.js";
+import { createDesertEnvironment } from "./desert-environment.js";
 
 const loading = document.querySelector("#loading");
 const errorBox = document.querySelector("#error");
@@ -24,7 +25,7 @@ try {
   // Exponential distance haze, dynamically tuned for sunlight and dust storms.
   scene.fog = new THREE.FogExp2(clearDesertColor.clone(), 0.0105);
 
-  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 120);
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 260);
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "low-power" });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.35));
   renderer.setSize(innerWidth, innerHeight);
@@ -44,7 +45,7 @@ try {
 
   scene.add(new THREE.HemisphereLight(0xe8e3d2, 0x625d4d, 2.0));
   const sun = new THREE.DirectionalLight(0xffe2b2, 1.7);
-  sun.position.set(-12, 22, 8);
+  sun.position.set(-13, 18, -70);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
   sun.shadow.camera.left = -34;
@@ -58,6 +59,7 @@ try {
   sun.shadow.radius = 4;
   const clearSunIntensity = 1.7;
   scene.add(sun);
+  scene.add(sun.target);
 
   // HDR environment lighting: keep the stylized game background, use the HDRI for
   // physically based material reflections and ambient illumination.
@@ -248,6 +250,10 @@ try {
     forwardDistance: 64,
     forwardHalfWidth: 30
   });
+  const desertEnvironment = createDesertEnvironment(scene, chunkRenderer);
+  groundMaterial.map = desertEnvironment.saltTexture;
+  groundMaterial.color.set(0xffffff);
+  groundMaterial.needsUpdate = true;
   const obstacles = [];
   const rockBodies = [];
   const rockMaterial = new THREE.MeshStandardMaterial({ color: 0x69695f, roughness: 1 });
@@ -272,13 +278,6 @@ try {
     });
   }
 
-  const horizonMaterial = new THREE.MeshStandardMaterial({ color: 0x77786f, roughness: 1 });
-  for (let i = 0; i < 7; i++) {
-    const wreck = new THREE.Mesh(new THREE.BoxGeometry(3 + i % 2, 1.2, 1.5), horizonMaterial);
-    wreck.position.set((i - 3) * 9, 0.6, -28 - (i % 3) * 4);
-    wreck.rotation.y = (i % 2 ? 1 : -1) * 0.18;
-    chunkRenderer.register(wreck);
-  }
 
   const player = new PlayerController(scene);
   player.setObstacles(obstacles);
@@ -458,7 +457,7 @@ try {
 
   // Enable soft directional shadows on the game meshes after scene assembly.
   scene.traverse(object => {
-    if (!object.isMesh || object === saltReflection) return;
+    if (!object.isMesh || object === saltReflection || object.userData.noGameShadows) return;
     object.castShadow = true;
     object.receiveShadow = true;
   });
@@ -479,13 +478,21 @@ try {
     const rawInput = input.getState();
     const movementInput = survival.update(dt, rawInput);
     const weatherState = weather.update(dt, player, rockBodies, survival);
+    const environmentLight = desertEnvironment.update(dt, player.root.position, weatherState);
+    sun.position.set(
+      player.root.position.x + desertEnvironment.sunOffset.x,
+      desertEnvironment.sunOffset.y,
+      player.root.position.z + desertEnvironment.sunOffset.z
+    );
+    sun.target.position.set(player.root.position.x, 0, player.root.position.z);
     const hazeTarget = weatherState.tornado ? 0.042 : weatherState.storm ? 0.028 : 0.0105;
     const hazeColor = weatherState.storm || weatherState.tornado ? stormDesertColor : clearDesertColor;
     const hazeBlend = Math.min(1, dt * 1.8);
     scene.fog.density += (hazeTarget - scene.fog.density) * hazeBlend;
     scene.fog.color.lerp(hazeColor, hazeBlend);
     scene.background.lerp(hazeColor, hazeBlend);
-    sun.intensity += ((weatherState.storm || weatherState.tornado ? 0.72 : clearSunIntensity) - sun.intensity) * hazeBlend;
+    const sunlightTarget = (weatherState.storm || weatherState.tornado ? 0.72 : clearSunIntensity) * environmentLight.sunlightFactor;
+    sun.intensity += (sunlightTarget - sun.intensity) * hazeBlend;
     updateSaltDust(dt, weatherState.wind, weatherState.storm || weatherState.tornado);
     // Dust makes the shafts easier to notice; keep them faint in clear weather.
     const shaftTarget = weatherState.tornado ? 0.075 : weatherState.storm ? 0.055 : 0.018;
