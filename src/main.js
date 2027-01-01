@@ -539,10 +539,11 @@ try {
     if (loading?.isConnected) loading.remove();
     animate();
   };
-  editorButton.addEventListener("click", openEditor);
-  editorButton.addEventListener("pointerup", (event) => {
-    if (event.pointerType === "touch" && !editorMode) openEditor(event);
-  });
+  editorButton.onclick = openEditor;
+  editorButton.addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    openEditor(event);
+  }, { passive: false });
 
   addEventListener("resize", () => {
     camera.aspect = innerWidth / innerHeight;
