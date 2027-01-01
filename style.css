@@ -220,3 +220,8 @@ canvas { display:block; width:100%; height:100%; }
 .editor-toolbar .editor-lock-row { display:flex; flex-direction:row; align-items:center; gap:7px; padding:7px; border:1px solid #d1bb8355; border-radius:6px; color:#f4e9ce; }
 .editor-toolbar .editor-lock-row input { accent-color:#d8bd7e; width:17px; height:17px; }
 #editor-settle { border-color:#d7b96d; background:linear-gradient(145deg,#65502d,#2a2a20); color:#ffe6a8; }
+
+/* Map extension controls */
+#editor-dimensions { padding:8px; border:1px solid #d1bb8355; border-radius:6px; color:#f2dfad; background:#26302b; font:700 10px/1.4 monospace; text-align:center; }
+#editor-undo,#editor-redo { width:calc(50% - 3px); display:inline-block; }
+#editor-save-extension { border-color:#d7b96d; background:#3d4936; }
