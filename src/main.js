@@ -234,7 +234,7 @@ try {
     pickups.push({ ...item, mesh, collected: false });
   }
 
-  const interactButton = null;
+  const interactButton = document.querySelector("#interact-button");
   const weatherStatus = document.querySelector("#weather-status");
   let interactPressCount = 0;
   function interact() {
@@ -250,6 +250,10 @@ try {
     }
     tryPickup();
   }
+  interactButton?.addEventListener("click", event => {
+    event.preventDefault();
+    interact();
+  });
   const pickupHint = document.querySelector("#pickup-hint");
   function tryPickup() {
     let nearest = null;
