@@ -250,12 +250,21 @@ try {
     }
     tryPickup();
   }
-  // Use pointerdown for touch reliability; keep the action above the look zone.
-  interactButton?.addEventListener("pointerdown", event => {
+  // Support pointer, touch and click paths, while preventing duplicate activation.
+  let lastInteractAt = 0;
+  function handleInteractPress(event) {
     event.preventDefault();
     event.stopPropagation();
+    const now = Date.now();
+    if (now - lastInteractAt < 350) return;
+    lastInteractAt = now;
+    interactButton?.classList.add("pressed");
     interact();
-  });
+    window.setTimeout(() => interactButton?.classList.remove("pressed"), 140);
+  }
+  interactButton?.addEventListener("pointerdown", handleInteractPress);
+  interactButton?.addEventListener("touchstart", handleInteractPress, { passive: false });
+  interactButton?.addEventListener("click", handleInteractPress);
   const pickupHint = document.querySelector("#pickup-hint");
   function tryPickup() {
     let nearest = null;
