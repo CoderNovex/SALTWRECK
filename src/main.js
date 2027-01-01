@@ -1,4 +1,8 @@
 import * as THREE from "three";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { SSAOPass } from "three/addons/postprocessing/SSAOPass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { InputManager } from "./input-manager.js";
 import { PlayerController } from "./player-controller.js";
 import { CameraController } from "./camera-controller.js";
@@ -22,6 +26,15 @@ try {
   renderer.shadowMap.enabled = false;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   document.querySelector("#game").prepend(renderer.domElement);
+  // Screen-space ambient occlusion adds soft contact shadows around nearby surfaces.
+  const composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  const ssaoPass = new SSAOPass(scene, camera, innerWidth, innerHeight);
+  ssaoPass.kernelRadius = 10;
+  ssaoPass.minDistance = 0.005;
+  ssaoPass.maxDistance = 0.12;
+  composer.addPass(ssaoPass);
+  composer.addPass(new OutputPass());
 
   scene.add(new THREE.HemisphereLight(0xe8e3d2, 0x625d4d, 2.0));
   const sun = new THREE.DirectionalLight(0xffe2b2, 1.5);
@@ -319,7 +332,7 @@ try {
     const nearYacht = !yacht.occupied && Math.hypot(player.root.position.x - yacht.root.position.x, player.root.position.z - yacht.root.position.z) < 3.6;
     pickupHint.textContent = yacht.occupied ? "E / INTERACT · EXIT LAND YACHT" : nearYacht ? "E / DRIVE · ENTER LAND YACHT" : nearby ? "SUPPLY NEARBY · INTERACT" : "";
     if (++frame % 6 === 0) survival.render();
-    if (frame % 2 === 0) renderer.render(scene, camera);
+    if (frame % 2 === 0) composer.render();
   }
   const titleScreen = document.querySelector("#title-screen");
   const playButton = document.querySelector("#play-button");
@@ -337,6 +350,8 @@ try {
     camera.updateProjectionMatrix();
     renderer.setSize(innerWidth, innerHeight);
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.35));
+    composer.setSize(innerWidth, innerHeight);
+    ssaoPass.setSize(innerWidth, innerHeight);
   });
 } catch (error) {
   console.error(error);
