@@ -28,9 +28,43 @@ try {
   sun.position.set(-12, 20, 8);
   scene.add(sun);
 
+  // Procedural grayscale displacement map: subtle wind-carved salt ripples.
+  const displacementSize = 128;
+  const displacementData = new Uint8Array(displacementSize * displacementSize * 4);
+  for (let y = 0; y < displacementSize; y++) {
+    for (let x = 0; x < displacementSize; x++) {
+      const wave = Math.sin(x * 0.19 + Math.sin(y * 0.045) * 1.8) * 0.5 +
+        Math.sin(x * 0.071 + y * 0.11) * 0.25 +
+        Math.sin(y * 0.23) * 0.25;
+      const value = Math.max(0, Math.min(255, Math.round(128 + wave * 42)));
+      const index = (y * displacementSize + x) * 4;
+      displacementData[index] = value;
+      displacementData[index + 1] = value;
+      displacementData[index + 2] = value;
+      displacementData[index + 3] = 255;
+    }
+  }
+  const saltDisplacementMap = new THREE.DataTexture(
+    displacementData,
+    displacementSize,
+    displacementSize,
+    THREE.RGBAFormat
+  );
+  saltDisplacementMap.wrapS = THREE.RepeatWrapping;
+  saltDisplacementMap.wrapT = THREE.RepeatWrapping;
+  saltDisplacementMap.repeat.set(5, 5);
+  saltDisplacementMap.needsUpdate = true;
+
+  const groundMaterial = new THREE.MeshStandardMaterial({
+    color: 0xc7bea1,
+    roughness: 1,
+    displacementMap: saltDisplacementMap,
+    displacementScale: 0.16,
+    displacementBias: -0.08
+  });
   const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(100, 100),
-    new THREE.MeshStandardMaterial({ color: 0xc7bea1, roughness: 1 })
+    new THREE.PlaneGeometry(100, 100, 128, 128),
+    groundMaterial
   );
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.04;
