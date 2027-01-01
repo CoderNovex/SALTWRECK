@@ -128,3 +128,30 @@ canvas { display:block; width:100%; height:100%; }
 @media (pointer:fine) and (min-width:801px) {
   #minimap { top:112px; }
 }
+
+
+/* Compact Minecraft-style inventory hotbar */
+#hotbar {
+  position:absolute; z-index:7; left:50%; bottom:14px; transform:translateX(-50%);
+  display:flex; gap:4px; padding:5px; border:2px solid #8d8066;
+  border-radius:5px; background:rgba(22,20,17,.86); box-shadow:0 5px 20px #0008;
+}
+.hotbar-slot {
+  position:relative; width:54px; height:54px; padding:0; display:grid; place-items:center;
+  border:2px solid #625b4d; border-radius:3px; background:linear-gradient(145deg,#514b40dd,#272722ee);
+  color:#f3e6c6; cursor:pointer;
+}
+.hotbar-slot.selected { border:2px solid #f2d48d; background:linear-gradient(145deg,#746345,#383126); box-shadow:inset 0 0 0 1px #fff4c455,0 0 8px #f0d28b55; }
+.slot-number { position:absolute; top:2px; left:4px; color:#c9bea5; font-size:9px; }
+.slot-icon { font-size:23px; text-shadow:0 2px 4px #000; }
+.slot-count { position:absolute; right:4px; bottom:2px; color:#fff; font-size:11px; font-weight:800; text-shadow:0 1px 3px #000; }
+.hotbar-slot.empty { opacity:.45; cursor:default; }
+#mobile-actions { right:12px; bottom:88px; display:flex; flex-direction:column; gap:7px; max-height:none; overflow:visible; }
+#mobile-actions button { width:58px; height:42px; border:1px solid #e8dfc388; border-radius:7px; background:#172326bb; color:#f4e9c9; font-size:9px; font-weight:bold; }
+#hint { bottom:82px; }
+@media (pointer:coarse), (max-width:800px) {
+  #hotbar { bottom:10px; gap:3px; padding:4px; }
+  .hotbar-slot { width:48px; height:48px; }
+  #mobile-actions { right:10px; bottom:76px; }
+  #hint { bottom:132px; max-width:72vw; white-space:normal; text-align:center; }
+}
