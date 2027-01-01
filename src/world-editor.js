@@ -599,7 +599,7 @@ export class WorldEditor {
     if (!this.selected) return;
     const index = this.objects.indexOf(this.selected);
     if (index >= 0) this.objects.splice(index, 1);
-    this.scene.remove(this.selected);
+    this.selected.parent?.remove(this.selected);
     this.selected = null;
     this.drag = null;
     this.syncGizmo();
