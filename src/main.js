@@ -12,7 +12,7 @@ import { WeatherSystem } from "./weather-system.js";
 import { LandYacht } from "./land-yacht.js";
 import { WorldChunkRenderer } from "./world-chunk-renderer.js";
 import { createDesertEnvironment } from "./desert-environment.js";
-import { WorldEditor } from "./world-editor.js";
+import { WorldEditor } from "./world-editor.js?v=axis-gizmo-1";
 
 const loading = document.querySelector("#loading");
 const errorBox = document.querySelector("#error");
