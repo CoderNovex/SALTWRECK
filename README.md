@@ -2,7 +2,7 @@
 
 *The ocean is gone. The giants remain.*
 
-## Current milestone: Walking and survival prototype
+## Current milestone: Walking, survival and World Editor
 
 A lightweight, mobile-first 3D browser prototype built with Three.js.
 
@@ -22,6 +22,20 @@ A lightweight, mobile-first 3D browser prototype built with Three.js.
 - Space: jump
 - Top-right button: switch camera perspective
 - Press Escape to release mouse capture
+
+### World Editor
+
+Choose **EDITOR MODE** from the title screen to open the spectator builder.
+
+- Spectator camera: WASD / arrow keys to move, Q/E to descend or rise; drag the scene to look around.
+- Mobile: use the on-screen direction and UP/DOWN controls.
+- Choose land plates, rocks, cactus, scrub, mesas, wrecks or a river from the asset list.
+- Place objects in front of the camera; tap placed objects to select them, then tap open ground to move them.
+- Rotate, resize, duplicate and delete the selected object.
+- River tool: add several points by tapping the ground, then choose FINISH RIVER.
+- SAVE MAP and LOAD MAP store the editor layout in this browser on this device.
+
+Editor layouts are currently stored locally in the browser and are not yet exported or synchronized between devices.
 
 ### Survival HUD
 
