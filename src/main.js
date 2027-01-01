@@ -3,6 +3,7 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { SSAOPass } from "three/addons/postprocessing/SSAOPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { RGBELoader } from "three/addons/loaders/RGBELoader.js";
 import { InputManager } from "./input-manager.js";
 import { PlayerController } from "./player-controller.js";
 import { CameraController } from "./camera-controller.js";
@@ -40,6 +41,28 @@ try {
   const sun = new THREE.DirectionalLight(0xffe2b2, 1.5);
   sun.position.set(-12, 20, 8);
   scene.add(sun);
+
+  // HDR environment lighting: keep the stylized game background, use the HDRI for
+  // physically based material reflections and ambient illumination.
+  const environmentPMREM = new THREE.PMREMGenerator(renderer);
+  environmentPMREM.compileEquirectangularShader();
+  const hdriLoader = new RGBELoader();
+  hdriLoader.setDataType(THREE.HalfFloatType);
+  hdriLoader.load(
+    "https://threejs.org/examples/textures/equirectangular/royal_esplanade_1k.hdr",
+    (hdrTexture) => {
+      const environmentTarget = environmentPMREM.fromEquirectangular(hdrTexture);
+      scene.environment = environmentTarget.texture;
+      scene.environmentIntensity = 0.55;
+      hdrTexture.dispose();
+      environmentPMREM.dispose();
+    },
+    undefined,
+    (loadError) => {
+      console.warn("SALTWRECK HDR environment unavailable; using standard scene lighting.", loadError);
+      environmentPMREM.dispose();
+    }
+  );
 
   // Procedural grayscale displacement map: subtle wind-carved salt ripples.
   const displacementSize = 128;
