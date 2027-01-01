@@ -4,7 +4,6 @@ import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { SSAOPass } from "three/addons/postprocessing/SSAOPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RGBELoader } from "three/addons/loaders/RGBELoader.js";
-import { Reflector } from "three/addons/objects/Reflector.js";
 import { InputManager } from "./input-manager.js";
 import { PlayerController } from "./player-controller.js";
 import { CameraController } from "./camera-controller.js";
@@ -153,23 +152,6 @@ try {
   ground.receiveShadow = true;
   scene.add(ground);
 
-  // A single low-resolution planar reflection patch gives the salt crust a
-  // shallow wet-mirror look without the cost of reflecting the entire terrain.
-  const saltReflection = new Reflector(
-    new THREE.PlaneGeometry(16, 10),
-    {
-      clipBias: 0.003,
-      textureWidth: Math.min(512, Math.floor(innerWidth * 0.5)),
-      textureHeight: Math.min(512, Math.floor(innerHeight * 0.5)),
-      color: 0x77766e
-    }
-  );
-  saltReflection.rotation.x = -Math.PI / 2;
-  saltReflection.position.set(0, -0.018, -13);
-  saltReflection.material.transparent = true;
-  saltReflection.material.opacity = 0.42;
-  scene.add(saltReflection);
-
   // Lightweight airborne salt/dust particles, reused around the player.
   const dustCount = 180;
   const dustPositions = new Float32Array(dustCount * 3);
@@ -211,38 +193,6 @@ try {
     dustGeometry.attributes.position.needsUpdate = true;
     dustMaterial.opacity = storm ? 0.48 : 0.24;
   }
-
-  // Stylized sun shafts: four low-cost translucent planes that drift with the
-  // player. This is an atmospheric approximation, not ray-marched volumetric light.
-  const sunShaftGroup = new THREE.Group();
-  const sunShaftMaterial = new THREE.MeshBasicMaterial({
-    color: 0xffe3ae,
-    transparent: true,
-    opacity: 0.035,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-    side: THREE.DoubleSide
-  });
-  const sunShafts = [];
-  const shaftSpecs = [
-    { x: -5.5, z: -4, width: 1.15, height: 17, tilt: -0.16 },
-    { x: -1.8, z: -8, width: 0.8, height: 20, tilt: -0.1 },
-    { x: 2.8, z: -5.5, width: 1.35, height: 16, tilt: 0.12 },
-    { x: 6, z: -10, width: 0.9, height: 19, tilt: 0.18 }
-  ];
-  for (const spec of shaftSpecs) {
-    const shaft = new THREE.Mesh(
-      new THREE.PlaneGeometry(spec.width, spec.height),
-      sunShaftMaterial
-    );
-    shaft.position.set(spec.x, 8.5, spec.z);
-    shaft.rotation.z = spec.tilt;
-    shaft.rotation.y = -0.28;
-    sunShaftGroup.add(shaft);
-    sunShafts.push({ mesh: shaft, baseY: 8.5, phase: spec.x * 0.17 });
-  }
-  sunShaftGroup.frustumCulled = false;
-  scene.add(sunShaftGroup);
 
   const chunkRenderer = new WorldChunkRenderer(scene, {
     chunkSize: 20,
@@ -457,7 +407,7 @@ try {
 
   // Enable soft directional shadows on the game meshes after scene assembly.
   scene.traverse(object => {
-    if (!object.isMesh || object === saltReflection || object.userData.noGameShadows) return;
+    if (!object.isMesh || object.userData.noGameShadows) return;
     object.castShadow = true;
     object.receiveShadow = true;
   });
@@ -494,13 +444,6 @@ try {
     const sunlightTarget = (weatherState.storm || weatherState.tornado ? 0.72 : clearSunIntensity) * environmentLight.sunlightFactor;
     sun.intensity += (sunlightTarget - sun.intensity) * hazeBlend;
     updateSaltDust(dt, weatherState.wind, weatherState.storm || weatherState.tornado);
-    // Dust makes the shafts easier to notice; keep them faint in clear weather.
-    const shaftTarget = weatherState.tornado ? 0.075 : weatherState.storm ? 0.055 : 0.018;
-    sunShaftMaterial.opacity += (shaftTarget - sunShaftMaterial.opacity) * Math.min(1, dt * 1.5);
-    sunShaftGroup.position.set(player.root.position.x, 0, player.root.position.z);
-    for (const shaft of sunShafts) {
-      shaft.mesh.position.y = shaft.baseY + Math.sin(frame * 0.012 + shaft.phase) * 0.22;
-    }
     if (yacht.occupied) {
       yacht.update(dt, movementInput, weatherState.wind, weatherState.storm);
       player.root.position.copy(yacht.root.position);
