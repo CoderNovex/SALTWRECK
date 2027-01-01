@@ -69,22 +69,18 @@
     <canvas id="minimap" width="150" height="150" aria-label="Mini map showing your position, supplies, wrecks and tornado"></canvas>
     <label id="difficulty-control">MODE <select id="difficulty-select" aria-label="Survival difficulty"><option value="easy">EASY</option><option value="normal" selected>NORMAL</option><option value="hard">HARD</option><option value="tornado">TORNADO &amp; DUSTY</option></select></label>
     <div id="survival-message" role="status" aria-live="polite"></div>
-    <div id="supply-panel">
-      <span>FOOD <b id="food-count">2</b></span>
-      <span>WATER <b id="drink-count">2</b></span>
-      <span>MED <b id="medkit-count">1</b></span>
+    <div id="hotbar" aria-label="Inventory hotbar">
+      <button class="hotbar-slot selected" data-item="food" type="button" aria-label="Food, slot 1"><span class="slot-number">1</span><span class="slot-icon">▰</span><span class="slot-count" id="food-count">2</span></button>
+      <button class="hotbar-slot" data-item="water" type="button" aria-label="Water, slot 2"><span class="slot-number">2</span><span class="slot-icon">◒</span><span class="slot-count" id="drink-count">2</span></button>
+      <button class="hotbar-slot" data-item="medkit" type="button" aria-label="Medkit, slot 3"><span class="slot-number">3</span><span class="slot-icon">✚</span><span class="slot-count" id="medkit-count">1</span></button>
+      <div class="hotbar-slot empty"><span class="slot-number">4</span></div>
+      <div class="hotbar-slot empty"><span class="slot-number">5</span></div>
     </div>
     <div id="hint">WASD / joystick · C or Ctrl to crouch · Drag / mouse to look</div>
-    <button id="camera-toggle" type="button">FIRST PERSON</button>
     <div id="mobile-controls">
       <div id="move-zone"><div id="joystick"><div id="stick"></div></div></div>
       <div id="look-zone" aria-label="Drag to look"></div>
       <div id="mobile-actions">
-        <button id="interact-button" type="button">INTERACT</button>
-        <button id="drive-button" type="button">DRIVE</button>
-        <button id="eat-button" type="button">EAT</button>
-        <button id="drink-button" type="button">DRINK</button>
-        <button id="medkit-button" type="button">MED</button>
         <button id="crouch-button" type="button">CROUCH</button>
         <button id="jump-button" type="button">JUMP</button>
         <button id="sprint-button" type="button">RUN</button>
