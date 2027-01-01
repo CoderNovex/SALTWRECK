@@ -276,7 +276,7 @@ export class WorldEditor {
     this.panel.style.visibility = "visible";
     this.panel.style.pointerEvents = "none";
     this.camera.position.set(0, 14, 22);
-    this.yaw = 0;
+    this.yaw = 0.42;
     this.pitch = -0.28;
     this.updateCameraDirection();
     this.syncGizmo();
