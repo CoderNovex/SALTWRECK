@@ -237,6 +237,203 @@ function createCloudCluster(seed, geometry, brightMaterial, shadeMaterial) {
   return group;
 }
 
+
+function riverCenterAt(z) {
+  const t = (z + 49) / 98;
+  return Math.sin(t * Math.PI * 2.25 - 0.55) * 6.2 +
+    Math.sin(t * Math.PI * 5.1) * 1.4;
+}
+
+function registerLandmark(chunkRenderer, group, name, terrain = false) {
+  group.name = name;
+  group.userData.editorWorldObject = true;
+  group.userData.editorTerrain = terrain;
+  chunkRenderer.register(group);
+  return group;
+}
+
+function createStoneCrossing(z, materials) {
+  const group = new THREE.Group();
+  const x = riverCenterAt(z);
+  const slope = (riverCenterAt(z + 0.5) - riverCenterAt(z - 0.5));
+  group.position.set(x, 0, z);
+  group.rotation.y = Math.atan(slope);
+
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(7.4, 0.28, 2.25), materials.deck);
+  deck.position.y = 0.22;
+  deck.castShadow = true;
+  deck.receiveShadow = true;
+  group.add(deck);
+
+  for (const side of [-1, 1]) {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(7.25, 0.13, 0.13), materials.rail);
+    rail.position.set(0, 0.55, side * 1.02);
+    rail.castShadow = true;
+    group.add(rail);
+    for (const xPost of [-3.35, -1.7, 0, 1.7, 3.35]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.58, 0.16), materials.rail);
+      post.position.set(xPost, 0.48, side * 1.02);
+      post.castShadow = true;
+      group.add(post);
+    }
+  }
+  return group;
+}
+
+function createRadioOutpost() {
+  const group = new THREE.Group();
+  const concrete = new THREE.MeshStandardMaterial({ color: 0x777365, roughness: 1 });
+  const rust = new THREE.MeshStandardMaterial({ color: 0x855b43, roughness: 0.95 });
+  const faded = new THREE.MeshStandardMaterial({ color: 0xb59a70, roughness: 1 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x454943, roughness: 1 });
+
+  const pad = new THREE.Mesh(new THREE.BoxGeometry(9, 0.2, 7), concrete);
+  pad.position.y = 0.08;
+  pad.receiveShadow = true;
+  group.add(pad);
+
+  const hut = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.15, 2.8), faded);
+  hut.position.set(-1.4, 1.16, 0.8);
+  hut.castShadow = true;
+  hut.receiveShadow = true;
+  group.add(hut);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(3.9, 0.22, 3.2), rust);
+  roof.position.set(-1.4, 2.32, 0.8);
+  roof.rotation.z = -0.035;
+  roof.castShadow = true;
+  group.add(roof);
+
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.16, 7.8, 7), dark);
+  mast.position.set(3.05, 3.9, -1.6);
+  mast.rotation.z = -0.035;
+  mast.castShadow = true;
+  group.add(mast);
+  const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 2.4, 6), rust);
+  antenna.position.set(3.05, 7.65, -1.6);
+  antenna.rotation.z = Math.PI / 2;
+  group.add(antenna);
+  const dish = new THREE.Mesh(new THREE.SphereGeometry(0.72, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.48), faded);
+  dish.position.set(2.25, 5.8, -1.6);
+  dish.rotation.z = Math.PI / 2.4;
+  group.add(dish);
+
+  for (let i = 0; i < 3; i++) {
+    const crate = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.72, 0.8), rust);
+    crate.position.set(-3.1 + i * 1.05, 0.55, -2.45);
+    crate.rotation.y = i * 0.17;
+    crate.castShadow = true;
+    group.add(crate);
+  }
+  group.position.set(-27, 0, 7);
+  return group;
+}
+
+function createSaltworks() {
+  const group = new THREE.Group();
+  const timber = new THREE.MeshStandardMaterial({ color: 0x705b43, roughness: 1 });
+  const rust = new THREE.MeshStandardMaterial({ color: 0x916044, roughness: 0.95 });
+  const pale = new THREE.MeshStandardMaterial({ color: 0xb9a47e, roughness: 1 });
+
+  const platform = new THREE.Mesh(new THREE.BoxGeometry(8, 0.18, 5.6), pale);
+  platform.position.y = 0.09;
+  platform.receiveShadow = true;
+  group.add(platform);
+
+  for (let i = 0; i < 3; i++) {
+    const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.82, 1.75, 9), rust);
+    tank.position.set(-2.5 + i * 1.65, 1.05, 1.1);
+    tank.castShadow = true;
+    tank.receiveShadow = true;
+    group.add(tank);
+    const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.73, 0.73, 0.12, 9), timber);
+    lid.position.set(-2.5 + i * 1.65, 1.98, 1.1);
+    group.add(lid);
+  }
+
+  const conveyor = new THREE.Mesh(new THREE.BoxGeometry(4.7, 0.22, 0.72), timber);
+  conveyor.position.set(1.35, 1.35, -1.25);
+  conveyor.rotation.z = -0.24;
+  conveyor.castShadow = true;
+  group.add(conveyor);
+  for (const x of [-0.1, 2.7]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 1.4, 6), timber);
+    leg.position.set(x, 0.72, -1.25);
+    leg.castShadow = true;
+    group.add(leg);
+  }
+
+  const crane = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 4.6, 6), rust);
+  crane.position.set(3.1, 2.25, -2.0);
+  crane.rotation.z = 0.08;
+  crane.castShadow = true;
+  group.add(crane);
+  const boom = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.13, 0.13), rust);
+  boom.position.set(2.1, 4.35, -2.0);
+  group.add(boom);
+
+  group.position.set(18, 0, 29);
+  group.rotation.y = -0.22;
+  return group;
+}
+
+function createSaltPillarField(seed, material) {
+  const random = seededRandom(seed);
+  const group = new THREE.Group();
+  const count = 5 + Math.floor(random() * 3);
+  for (let i = 0; i < count; i++) {
+    const height = 1.2 + random() * 3.0;
+    const base = 0.34 + random() * 0.42;
+    const pillar = new THREE.Mesh(
+      new THREE.CylinderGeometry(base * 0.42, base, height, 5, 1),
+      material
+    );
+    pillar.position.set((random() - 0.5) * 5.2, height * 0.5, (random() - 0.5) * 4.4);
+    pillar.rotation.z = (random() - 0.5) * 0.22;
+    pillar.rotation.x = (random() - 0.5) * 0.18;
+    pillar.castShadow = true;
+    pillar.receiveShadow = true;
+    group.add(pillar);
+  }
+  return group;
+}
+
+function createWindPump() {
+  const group = new THREE.Group();
+  const metal = new THREE.MeshStandardMaterial({ color: 0x716b5e, roughness: 0.88, metalness: 0.18 });
+  const rust = new THREE.MeshStandardMaterial({ color: 0x956748, roughness: 0.94 });
+
+  const legs = [
+    [-0.9, 0, -0.7], [0.9, 0, -0.7], [-0.9, 0, 0.7], [0.9, 0, 0.7]
+  ];
+  for (const [x, y, z] of legs) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, 4.2, 6), metal);
+    leg.position.set(x * 0.55, 2.1, z * 0.55);
+    leg.rotation.z = -x * 0.22;
+    leg.castShadow = true;
+    group.add(leg);
+  }
+
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.17, 5.1, 7), rust);
+  mast.position.y = 2.55;
+  mast.castShadow = true;
+  group.add(mast);
+
+  const hub = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 6), metal);
+  hub.position.set(0, 5.1, 0);
+  group.add(hub);
+  for (let i = 0; i < 8; i++) {
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.15, 0.09), i % 2 ? rust : metal);
+    const angle = i * Math.PI / 4;
+    blade.position.set(Math.sin(angle) * 1.25, 5.1 + Math.cos(angle) * 1.25, 0);
+    blade.rotation.z = -angle;
+    blade.castShadow = true;
+    group.add(blade);
+  }
+
+  group.position.set(29, 0, 3);
+  return group;
+}
+
 export function createDesertEnvironment(scene, chunkRenderer) {
   const saltTexture = createSaltCrustTexture();
   const skyRoot = new THREE.Group();
@@ -372,6 +569,42 @@ export function createDesertEnvironment(scene, chunkRenderer) {
     bank.userData.editorTerrain = true;
     bank.name = "River bank";
     scene.add(bank);
+  }
+
+
+  // Curated starter map: three usable river crossings connect the main regions.
+  const crossingMaterials = {
+    deck: new THREE.MeshStandardMaterial({ color: 0x958a73, roughness: 1 }),
+    rail: new THREE.MeshStandardMaterial({ color: 0x645d51, roughness: 1 })
+  };
+  for (const z of [-22, 1, 24]) {
+    registerLandmark(
+      chunkRenderer,
+      createStoneCrossing(z, crossingMaterials),
+      "Old stone river crossing",
+      false
+    );
+  }
+
+  // The west radio station, east wind pump and southern saltworks give the
+  // player clear destinations instead of an empty expanse of scattered props.
+  registerLandmark(chunkRenderer, createRadioOutpost(), "Abandoned radio outpost");
+  registerLandmark(chunkRenderer, createWindPump(), "East wind pump");
+  registerLandmark(chunkRenderer, createSaltworks(), "South saltworks");
+
+  const pillarMaterial = new THREE.MeshStandardMaterial({ color: 0xa99b7d, roughness: 1 });
+  const pillarFields = [
+    { x: -31, z: -20, seed: 21 },
+    { x: 30, z: -23, seed: 27 },
+    { x: -31, z: 29, seed: 31 },
+    { x: 31, z: 31, seed: 37 },
+    { x: 9, z: -43, seed: 41 },
+    { x: -8, z: 43, seed: 49 }
+  ];
+  for (const field of pillarFields) {
+    const pillars = createSaltPillarField(field.seed, pillarMaterial);
+    pillars.position.set(field.x, 0, field.z);
+    registerLandmark(chunkRenderer, pillars, "Salt pillar field");
   }
 
   const duneMaterial = new THREE.MeshStandardMaterial({ color: 0x9f8d6b, roughness: 1 });
