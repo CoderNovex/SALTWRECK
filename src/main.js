@@ -91,9 +91,36 @@ try {
   saltDisplacementMap.repeat.set(5, 5);
   saltDisplacementMap.needsUpdate = true;
 
+  // Procedural roughness map: small matte/glossier variations across the salt crust.
+  const roughnessData = new Uint8Array(displacementSize * displacementSize * 4);
+  for (let y = 0; y < displacementSize; y++) {
+    for (let x = 0; x < displacementSize; x++) {
+      const grain = Math.sin(x * 0.31 + y * 0.17) * 0.5 +
+        Math.sin(x * 0.09 - y * 0.27) * 0.3 +
+        Math.sin(y * 0.43) * 0.2;
+      const value = Math.max(0, Math.min(255, Math.round(190 + grain * 48)));
+      const index = (y * displacementSize + x) * 4;
+      roughnessData[index] = value;
+      roughnessData[index + 1] = value;
+      roughnessData[index + 2] = value;
+      roughnessData[index + 3] = 255;
+    }
+  }
+  const saltRoughnessMap = new THREE.DataTexture(
+    roughnessData,
+    displacementSize,
+    displacementSize,
+    THREE.RGBAFormat
+  );
+  saltRoughnessMap.wrapS = THREE.RepeatWrapping;
+  saltRoughnessMap.wrapT = THREE.RepeatWrapping;
+  saltRoughnessMap.repeat.set(5, 5);
+  saltRoughnessMap.needsUpdate = true;
+
   const groundMaterial = new THREE.MeshStandardMaterial({
     color: 0xc7bea1,
     roughness: 1,
+    roughnessMap: saltRoughnessMap,
     displacementMap: saltDisplacementMap,
     displacementScale: 0.9,
     displacementBias: -0.45
