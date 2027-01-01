@@ -249,19 +249,48 @@ export class WorldEditor {
     this.select(object);
   }
 
+  makeRiver(points) {
+    const curve = new THREE.CatmullRomCurve3(points.map(point => new THREE.Vector3(point.x, 0.045, point.z)));
+    const samples = curve.getPoints(Math.max(40, points.length * 20));
+    const positions = [];
+    const uvs = [];
+    const indices = [];
+    for (let i = 0; i < samples.length; i++) {
+      const tangent = curve.getTangent(i / (samples.length - 1));
+      const side = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
+      const halfWidth = 1.25;
+      const center = samples[i];
+      positions.push(center.x - side.x * halfWidth, center.y, center.z - side.z * halfWidth);
+      positions.push(center.x + side.x * halfWidth, center.y, center.z + side.z * halfWidth);
+      uvs.push(0, i / samples.length * 8, 1, i / samples.length * 8);
+      if (i < samples.length - 1) {
+        const v = i * 2;
+        indices.push(v, v + 2, v + 1, v + 1, v + 2, v + 3);
+      }
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    const material = new THREE.MeshStandardMaterial({
+      color: 0x4d8990, roughness: 0.42, metalness: 0.01,
+      side: THREE.DoubleSide
+    });
+    const river = new THREE.Mesh(geometry, material);
+    river.userData.editorAsset = "river";
+    river.userData.editorPoints = points.map(point => [point.x, point.z]);
+    river.receiveShadow = true;
+    return river;
+  }
+
   finishRiver() {
     this.addingRiver = false;
     if (this.riverPoints.length < 2) {
       this.status.textContent = "ADD AT LEAST TWO RIVER POINTS";
       return;
     }
-    const curve = new THREE.CatmullRomCurve3(this.riverPoints.map(point => new THREE.Vector3(point.x, 0.035, point.z)));
-    const geometry = new THREE.TubeGeometry(curve, Math.max(32, this.riverPoints.length * 16), 1.25, 8, false);
-    const material = new THREE.MeshStandardMaterial({ color: 0x4d8990, roughness: 0.32, metalness: 0.02 });
-    const river = new THREE.Mesh(geometry, material);
-    river.userData.editorAsset = "river";
-    river.userData.editorPoints = this.riverPoints.map(point => [point.x, point.z]);
-    river.receiveShadow = true;
+    const river = this.makeRiver(this.riverPoints);
     this.scene.add(river);
     this.objects.push(river);
     this.riverPoints = [];
@@ -325,13 +354,7 @@ export class WorldEditor {
     for (const item of data) {
       let object;
       if (item.type === "river" && Array.isArray(item.points) && item.points.length >= 2) {
-        const curve = new THREE.CatmullRomCurve3(item.points.map(point => new THREE.Vector3(point[0], 0.035, point[1])));
-        object = new THREE.Mesh(
-          new THREE.TubeGeometry(curve, Math.max(32, item.points.length * 16), 1.25, 8, false),
-          new THREE.MeshStandardMaterial({ color: 0x4d8990, roughness: 0.32 })
-        );
-        object.userData.editorAsset = "river";
-        object.userData.editorPoints = item.points;
+        object = this.makeRiver(item.points.map(point => new THREE.Vector3(point[0], 0, point[1])));
       } else {
         object = this.makeAsset(item.type);
       }
