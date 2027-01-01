@@ -38,8 +38,44 @@ export class WeatherSystem {
     scene.add(this.dust);
     this.tornadoGroup = new THREE.Group();
     scene.add(this.tornadoGroup);
+    // Smooth, tapered, wavy dust funnel made from three translucent tube layers.
+    this.tornadoFunnelLayers = [];
+    for (let layer = 0; layer < 3; layer++) {
+      const segments = 48;
+      const rings = 18;
+      const vertices = [];
+      const indices = [];
+      for (let ring = 0; ring <= rings; ring++) {
+        const t = ring / rings;
+        for (let segment = 0; segment <= segments; segment++) {
+          const a = segment / segments * Math.PI * 2;
+          const baseRadius = 0.42 + t * 2.05;
+          const wave = Math.sin(a * 2 + t * 7 + layer * 1.7) * (0.10 + t * 0.12);
+          const radius = baseRadius + wave;
+          vertices.push(Math.cos(a) * radius, t * 8.2, Math.sin(a) * radius);
+          if (ring < rings && segment < segments) {
+            const v = ring * (segments + 1) + segment;
+            indices.push(v, v + segments + 1, v + 1, v + 1, v + segments + 1, v + segments + 2);
+          }
+        }
+      }
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+      geometry.setIndex(indices);
+      geometry.computeVertexNormals();
+      const material = new THREE.MeshBasicMaterial({
+        color: layer === 0 ? 0xb7a27d : layer === 1 ? 0xd2c09a : 0x8c8068,
+        transparent: true,
+        opacity: layer === 0 ? 0.32 : 0.16,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      });
+      const funnel = new THREE.Mesh(geometry, material);
+      this.tornadoGroup.add(funnel);
+      this.tornadoFunnelLayers.push(funnel);
+    }
     this.tornadoDust = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({
-      color: 0xc5b18a, size: 0.22, transparent: true, opacity: 0.9, depthWrite: false
+      color: 0xc5b18a, size: 0.12, transparent: true, opacity: 0.55, depthWrite: false
     }));
     this.tornadoGroup.add(this.tornadoDust);
     this.tornadoRockMaterial = new THREE.MeshStandardMaterial({ color: 0x68675f, roughness: 1 });
@@ -92,14 +128,14 @@ export class WeatherSystem {
       phase: Math.random() * Math.PI * 2
     };
     this.tornadoGroup.visible = true;
-    const count = 220;
+    const count = 150;
     const positions = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
       const t = i / count;
-      const angle = t * Math.PI * 18;
-      const radius = 0.25 + t * 2.2;
+      const angle = t * Math.PI * 22;
+      const radius = 0.45 + t * 1.95 + Math.sin(angle * 0.4) * 0.12;
       positions[i * 3] = Math.cos(angle) * radius;
-      positions[i * 3 + 1] = t * 8;
+      positions[i * 3 + 1] = t * 8.1;
       positions[i * 3 + 2] = Math.sin(angle) * radius;
     }
     this.tornadoDust.geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
@@ -164,7 +200,12 @@ export class WeatherSystem {
       const dx = player.root.position.x;
       const dz = player.root.position.z;
       if (gust > 0.72 && Math.hypot(dx, dz) < 18) {
-        player.verticalVelocity = Math.max(player.verticalVelocity, 6.8 + gust * 3.2);
+        if (player.root.position.y < 4.5) {
+          player.verticalVelocity = Math.min(5.8, Math.max(player.verticalVelocity, 4.2 + gust * 1.2));
+        } else {
+          player.root.position.y = 4.5;
+          player.verticalVelocity = Math.min(0, player.verticalVelocity);
+        }
         player.root.position.x += this.wind.x * gust * 3.4 * dt;
         player.root.position.z += this.wind.z * gust * 3.4 * dt;
         player.grounded = false;
@@ -176,6 +217,10 @@ export class WeatherSystem {
       this.tornado.phase += dt * 1.7;
       this.tornadoGroup.position.set(this.tornado.x + Math.sin(this.tornado.phase) * 1.8, 0, this.tornado.z + Math.cos(this.tornado.phase * 0.7) * 1.8);
       this.tornadoDust.rotation.y += dt * 1.4;
+      this.tornadoFunnelLayers.forEach((funnel, i) => {
+        funnel.rotation.y += dt * (i % 2 === 0 ? 0.42 : -0.28);
+        funnel.rotation.z = Math.sin(this.tornado.phase * 0.7 + i) * 0.035;
+      });
       this.tornadoRocks.forEach((rock, i) => {
         const a = this.tornado.phase * 2 + i * Math.PI * 2 / this.tornadoRocks.length;
         const r = 1.2 + (i % 2) * 0.7;
@@ -189,7 +234,15 @@ export class WeatherSystem {
         const pull = (1 - distance / 5.5);
         player.root.position.x += -dx * pull * 0.55 * dt + this.wind.x * pull * 1.5 * dt;
         player.root.position.z += -dz * pull * 0.55 * dt + this.wind.z * pull * 1.5 * dt;
-        player.verticalVelocity = Math.max(player.verticalVelocity, pull * (this.hardMode ? 13.5 : 8.5));
+        const liftCap = this.hardMode ? 7.5 : 5.5;
+        const currentHeight = player.root.position.y;
+        if (currentHeight < liftCap) {
+          player.verticalVelocity = Math.min(liftCap === 7.5 ? 7.2 : 5.2,
+            Math.max(player.verticalVelocity, pull * (this.hardMode ? 8.2 : 5.8)));
+        } else {
+          player.root.position.y = liftCap;
+          player.verticalVelocity = Math.min(0, player.verticalVelocity);
+        }
         if (this.hardMode) {
           const orbit = this.tornado.phase * 1.8;
           player.root.position.x += Math.cos(orbit) * pull * 2.8 * dt;
