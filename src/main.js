@@ -528,15 +528,20 @@ try {
     loading.remove();
     animate();
   });
-  editorButton.addEventListener("click", () => {
-    if (gameStarted) return;
+  const openEditor = (event) => {
+    event?.preventDefault();
+    if (editorMode) return;
     gameStarted = true;
     editorMode = true;
     setGameHudVisible(false);
-    titleScreen.classList.add("leaving");
-    loading.remove();
     editor.enter();
+    titleScreen.classList.add("leaving");
+    if (loading?.isConnected) loading.remove();
     animate();
+  };
+  editorButton.addEventListener("click", openEditor);
+  editorButton.addEventListener("pointerup", (event) => {
+    if (event.pointerType === "touch" && !editorMode) openEditor(event);
   });
 
   addEventListener("resize", () => {
