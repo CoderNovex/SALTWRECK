@@ -27,12 +27,17 @@ export class WorldEditor {
     this.tempBox = new THREE.Box3();
     this.tempCenter = new THREE.Vector3();
     this.temporary = new THREE.Vector3();
+    this.undoStack = [];
+    this.redoStack = [];
+    this.snapEnabled = false;
     this.gizmo = this.createMoveGizmo();
     this.scene.add(this.gizmo);
     this.status = panel.querySelector("#editor-tool-status");
     this.assetSelect = panel.querySelector("#editor-asset");
     this.scaleInputs = ["x","y","z"].map(axis => panel.querySelector("#editor-scale-" + axis));
     this.lockToggle = panel.querySelector("#editor-lock");
+    this.dimensionsLabel = panel.querySelector("#editor-dimensions");
+    this.snapToggle = panel.querySelector("#editor-snap");
     this.bindUI();
   }
 
@@ -49,8 +54,17 @@ export class WorldEditor {
     button("#editor-rotate", () => this.rotateSelected());
     button("#editor-settle", () => this.settleSelected());
     button("#editor-duplicate", () => this.duplicateSelected());
+    button("#editor-undo", () => this.undo());
+    button("#editor-redo", () => this.redo());
+    button("#editor-save-extension", () => this.saveExtension());
+    button("#editor-load-extension", () => this.loadExtension());
+    this.snapToggle?.addEventListener("change", () => {
+      this.snapEnabled = this.snapToggle.checked;
+      this.status.textContent = this.snapEnabled ? "GRID SNAP ON · 1 UNIT" : "GRID SNAP OFF";
+    });
     this.scaleInputs.forEach((input, index) => input?.addEventListener("input", () => {
       if (!this.selected) return;
+      this.pushUndo();
       this.selected.scale.setComponent(index, Number(input.value));
       this.syncGizmo();
     }));
@@ -242,6 +256,7 @@ export class WorldEditor {
 
     const point = new THREE.Vector3();
     if (!this.setRayFromEvent(event).intersectPlane(this.dragPlane, point)) return false;
+    this.pushUndo();
     this.drag = {
       axis,
       startPoint: point.clone(),
@@ -257,6 +272,11 @@ export class WorldEditor {
     if (!this.setRayFromEvent(event).intersectPlane(this.dragPlane, point)) return;
     const distance = point.sub(this.drag.startPoint).dot(this.drag.axis);
     this.selected.position.copy(this.drag.startPosition).addScaledVector(this.drag.axis, distance);
+    if (this.snapEnabled) {
+      this.selected.position.x = Math.round(this.selected.position.x);
+      this.selected.position.y = Math.round(this.selected.position.y);
+      this.selected.position.z = Math.round(this.selected.position.z);
+    }
     this.syncGizmo();
   }
 
@@ -269,6 +289,11 @@ export class WorldEditor {
     this.tempBox.getCenter(this.tempCenter);
     this.gizmo.position.copy(this.tempCenter);
     this.gizmo.visible = true;
+    if (this.dimensionsLabel) {
+      const size = this.tempBox.getSize(new THREE.Vector3());
+      this.dimensionsLabel.textContent =
+        "W " + size.x.toFixed(1) + " · L " + size.z.toFixed(1) + " · H " + size.y.toFixed(1);
+    }
   }
 
   updateGizmo() {
@@ -464,6 +489,11 @@ export class WorldEditor {
     const direction = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
     object.position.copy(this.camera.position).addScaledVector(direction, 13);
     object.position.y = 0;
+    if (this.snapEnabled) {
+      object.position.x = Math.round(object.position.x);
+      object.position.z = Math.round(object.position.z);
+    }
+    this.pushUndo();
     this.scene.add(object);
     object.userData.editorCreated = true;
     this.objects.push(object);
@@ -512,6 +542,7 @@ export class WorldEditor {
       return;
     }
     const river = this.makeRiver(this.riverPoints);
+    this.pushUndo();
     this.scene.add(river);
     this.objects.push(river);
     this.riverPoints = [];
@@ -530,7 +561,11 @@ export class WorldEditor {
   }
 
   rotateSelected() {
-    if (this.selected) this.selected.rotation.y += Math.PI / 4;
+    if (!this.selected) return;
+    this.pushUndo();
+    this.selected.rotation.y += Math.PI / 4;
+    if (this.snapEnabled) this.selected.rotation.y = Math.round(this.selected.rotation.y / (Math.PI / 12)) * (Math.PI / 12);
+    this.syncGizmo();
   }
   scaleSelected() {
     if (this.selected) {
@@ -559,6 +594,7 @@ export class WorldEditor {
       return;
     }
 
+    this.pushUndo();
     const box = new THREE.Box3().setFromObject(this.selected);
     const footprint = [
       new THREE.Vector3(box.min.x, box.max.y + 80, box.min.z),
@@ -586,6 +622,7 @@ export class WorldEditor {
 
   duplicateSelected() {
     if (!this.selected) return;
+    this.pushUndo();
     const clone = this.selected.clone(true);
     clone.position.x += 2.5;
     clone.position.z += 2.5;
@@ -597,6 +634,11 @@ export class WorldEditor {
   }
   deleteSelected() {
     if (!this.selected) return;
+    if (!this.selected.userData.editorCreated) {
+      this.status.textContent = "ORIGINAL WORLD OBJECT PROTECTED · ONLY NEW EXTENSION OBJECTS CAN BE DELETED";
+      return;
+    }
+    this.pushUndo();
     const index = this.objects.indexOf(this.selected);
     if (index >= 0) this.objects.splice(index, 1);
     this.selected.parent?.remove(this.selected);
@@ -606,46 +648,112 @@ export class WorldEditor {
     this.status.textContent = "OBJECT DELETED";
   }
 
-  save() {
-    const data = this.objects.filter(object => object.userData.editorCreated).map(object => ({
+  extensionData() {
+    return this.objects.filter(object => object.userData.editorCreated).map(object => ({
       type: object.userData.editorAsset,
       position: object.position.toArray(),
       rotation: object.rotation.toArray(),
       scale: object.scale.toArray(),
       points: object.userData.editorPoints || null
     }));
+  }
+
+  saveExtension() {
     try {
-      localStorage.setItem("saltwreck-world-editor-v1", JSON.stringify(data));
-      this.status.textContent = "MAP SAVED ON THIS DEVICE · " + data.length + " OBJECTS";
+      localStorage.setItem("saltwreck-map-extensions-v1", JSON.stringify(this.extensionData()));
+      this.status.textContent = "EXTENSION SAVED ON THIS DEVICE · ORIGINAL MAP PRESERVED";
     } catch {
-      this.status.textContent = "SAVE FAILED · DEVICE STORAGE UNAVAILABLE";
+      this.status.textContent = "EXTENSION SAVE FAILED · DEVICE STORAGE UNAVAILABLE";
     }
   }
 
-  load() {
+  save() { this.saveExtension(); }
+
+  createFromExtension(item) {
+    let object;
+    if (item.type === "river" && Array.isArray(item.points) && item.points.length >= 2) {
+      object = this.makeRiver(item.points.map(point => new THREE.Vector3(point[0], 0, point[1])));
+    } else {
+      object = this.makeAsset(item.type);
+    }
+    object.position.fromArray(item.position || [0,0,0]);
+    object.rotation.fromArray(item.rotation || [0,0,0,1]);
+    object.scale.fromArray(item.scale || [1,1,1]);
+    object.userData.editorCreated = true;
+    return object;
+  }
+
+  loadExtension() {
     let data;
-    try { data = JSON.parse(localStorage.getItem("saltwreck-world-editor-v1") || "[]"); }
+    try { data = JSON.parse(localStorage.getItem("saltwreck-map-extensions-v1") || "[]"); }
     catch { data = []; }
-    if (!Array.isArray(data)) data = [];
-    for (const object of this.objects) this.scene.remove(object);
-    this.objects = [];
+    if (!Array.isArray(data)) {
+      this.status.textContent = "EXTENSION DATA INVALID · ORIGINAL WORLD LEFT UNCHANGED";
+      return;
+    }
+    // Remove only extension-owned objects. Never clear original scene/chunk objects.
+    for (const object of [...this.objects]) {
+      if (!object.userData.editorCreated) continue;
+      object.parent?.remove(object);
+    }
+    this.objects = this.objects.filter(object => !object.userData.editorCreated);
     this.selected = null;
     this.drag = null;
     this.syncGizmo();
     for (const item of data) {
-      let object;
-      if (item.type === "river" && Array.isArray(item.points) && item.points.length >= 2) {
-        object = this.makeRiver(item.points.map(point => new THREE.Vector3(point[0], 0, point[1])));
-      } else {
-        object = this.makeAsset(item.type);
-      }
-      object.position.fromArray(item.position || [0,0,0]);
-      object.rotation.fromArray(item.rotation || [0,0,0,1]);
-      object.scale.fromArray(item.scale || [1,1,1]);
+      if (!item || typeof item.type !== "string") continue;
+      const object = this.createFromExtension(item);
       this.scene.add(object);
-      object.userData.editorCreated = true;
       this.objects.push(object);
     }
-    this.status.textContent = "MAP LOADED · " + this.objects.length + " OBJECTS";
+    this.undoStack.length = 0;
+    this.redoStack.length = 0;
+    this.status.textContent = "EXTENSION LOADED · " + data.length + " PIECES · ORIGINAL MAP PRESERVED";
   }
-}
+
+  load() { this.loadExtension(); }
+
+  snapshot() {
+    return this.extensionData().map(item => JSON.parse(JSON.stringify(item)));
+  }
+
+  pushUndo() {
+    this.undoStack.push(this.snapshot());
+    if (this.undoStack.length > 40) this.undoStack.shift();
+    this.redoStack.length = 0;
+  }
+
+  restoreSnapshot(snapshot) {
+    for (const object of [...this.objects]) {
+      if (object.userData.editorCreated) object.parent?.remove(object);
+    }
+    this.objects = this.objects.filter(object => !object.userData.editorCreated);
+    for (const item of snapshot) {
+      const object = this.createFromExtension(item);
+      this.scene.add(object);
+      this.objects.push(object);
+    }
+    this.selected = null;
+    this.drag = null;
+    this.syncGizmo();
+  }
+
+  undo() {
+    if (!this.undoStack.length) {
+      this.status.textContent = "NOTHING TO UNDO";
+      return;
+    }
+    this.redoStack.push(this.snapshot());
+    this.restoreSnapshot(this.undoStack.pop());
+    this.status.textContent = "UNDO · EXTENSION RESTORED";
+  }
+
+  redo() {
+    if (!this.redoStack.length) {
+      this.status.textContent = "NOTHING TO REDO";
+      return;
+    }
+    this.undoStack.push(this.snapshot());
+    this.restoreSnapshot(this.redoStack.pop());
+    this.status.textContent = "REDO · EXTENSION RESTORED";
+  }
