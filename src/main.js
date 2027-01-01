@@ -250,8 +250,10 @@ try {
     }
     tryPickup();
   }
-  interactButton?.addEventListener("click", event => {
+  // Use pointerdown for touch reliability; keep the action above the look zone.
+  interactButton?.addEventListener("pointerdown", event => {
     event.preventDefault();
+    event.stopPropagation();
     interact();
   });
   const pickupHint = document.querySelector("#pickup-hint");
