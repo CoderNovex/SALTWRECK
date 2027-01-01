@@ -96,6 +96,9 @@ export class WorldEditor {
   enter() {
     this.active = true;
     this.panel.hidden = false;
+    this.panel.style.display = "block";
+    this.panel.style.visibility = "visible";
+    this.panel.style.pointerEvents = "none";
     this.camera.position.set(0, 14, 22);
     this.yaw = 0;
     this.pitch = -0.28;
@@ -106,6 +109,7 @@ export class WorldEditor {
   exit() {
     this.active = false;
     this.panel.hidden = true;
+    this.panel.style.display = "none";
     this.keys.clear();
     this.flyButtons.clear();
     this.addingRiver = false;
