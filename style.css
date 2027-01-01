@@ -189,3 +189,27 @@ canvas { display:block; width:100%; height:100%; }
   background:linear-gradient(145deg,#c49a51,#70502a);
 }
 @media (max-width:420px) { #mobile-actions { right:12px; bottom:22px; } #mobile-actions button { width:60px; height:46px; } #mobile-actions #interact-button { width:72px; height:52px; } }
+
+/* World editor */
+#editor-panel { position:absolute; z-index:30; inset:0; color:#f2e7cb; pointer-events:none; font-family:Arial,sans-serif; }
+#editor-panel[hidden] { display:none !important; }
+.editor-header { position:absolute; top:env(safe-area-inset-top,10px); left:12px; right:12px; display:flex; justify-content:space-between; align-items:center; padding:10px 12px; border:1px solid #cdb57a88; border-radius:8px; background:#111b1ddd; pointer-events:auto; }
+.editor-header strong { display:block; font-size:11px; letter-spacing:1.5px; }
+.editor-header small { display:block; margin-top:4px; color:#c6b58a; font-size:9px; letter-spacing:1px; }
+.editor-header button,.editor-toolbar button,.editor-toolbar select,.editor-fly-controls button { border:1px solid #d1bb83aa; border-radius:6px; background:#1b2929ee; color:#f4e9ce; padding:9px 10px; font-size:10px; font-weight:700; letter-spacing:.5px; touch-action:manipulation; }
+.editor-toolbar { position:absolute; left:12px; top:76px; bottom:72px; width:min(230px,48vw); overflow-y:auto; display:flex; flex-direction:column; align-items:stretch; gap:7px; padding:10px; border:1px solid #cdb57a77; border-radius:8px; background:#111b1ddd; pointer-events:auto; }
+.editor-toolbar label { display:flex; flex-direction:column; gap:5px; color:#c9b98f; font-size:9px; letter-spacing:1px; }
+.editor-toolbar select { width:100%; }
+.editor-toolbar button:active,.editor-fly-controls button:active { background:#856a3b; }
+.editor-fly-controls { position:absolute; right:12px; bottom:72px; display:flex; flex-direction:column; align-items:center; gap:6px; pointer-events:auto; }
+.editor-fly-controls div { display:flex; gap:6px; }
+.editor-fly-controls button { min-width:42px; min-height:40px; }
+#editor-help { position:absolute; bottom:12px; left:50%; transform:translateX(-50%); max-width:70vw; padding:7px 10px; border-radius:6px; background:#111b1ddd; color:#e5d7b4; font-size:10px; text-align:center; pointer-events:none; }
+#editor-button { background:#293b38 !important; color:#f5e5b9 !important; border-color:#dfc27e !important; }
+@media(max-width:650px) {
+ .editor-toolbar { top:70px; bottom:165px; width:148px; gap:5px; padding:7px; }
+ .editor-toolbar button,.editor-toolbar select { padding:8px 5px; font-size:9px; }
+ .editor-fly-controls { right:10px; bottom:52px; }
+ .editor-fly-controls button { min-width:38px; min-height:36px; padding:6px; }
+ #editor-help { bottom:8px; max-width:72vw; font-size:9px; }
+}
