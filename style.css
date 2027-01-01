@@ -158,3 +158,7 @@ canvas { display:block; width:100%; height:100%; }
 
 #interact-button { border-color:#e7c77e !important; color:#ffe2a0 !important; background:#4b3b24dd !important; }
 #interact-button:active { background:#8d743cdd !important; }
+
+#mobile-actions { z-index:6; pointer-events:auto; }
+#mobile-actions button { position:relative; z-index:1; pointer-events:auto; touch-action:manipulation; }
+#look-zone { z-index:0; }
