@@ -162,3 +162,30 @@ canvas { display:block; width:100%; height:100%; }
 #mobile-actions { z-index:6; pointer-events:auto; }
 #mobile-actions button { position:relative; z-index:1; pointer-events:auto; touch-action:manipulation; }
 #look-zone { z-index:0; }
+
+/* Premium survival-game mobile controls */
+#mobile-actions { z-index:8; right:18px; bottom:28px; gap:9px; align-items:center; }
+#mobile-actions button {
+  width:66px; height:50px; border:1px solid rgba(226,207,160,.58);
+  border-radius:13px; color:#f5edda; font:800 9px/1 system-ui,sans-serif;
+  letter-spacing:1.05px; text-shadow:0 1px 2px #000;
+  background:linear-gradient(145deg,rgba(43,58,57,.94),rgba(12,22,24,.96));
+  box-shadow:0 5px 14px rgba(0,0,0,.38),inset 0 1px rgba(255,255,255,.12);
+  backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+  transition:transform .12s ease,border-color .12s ease,background .12s ease;
+  touch-action:none;
+}
+#mobile-actions button:active, #mobile-actions button.pressed {
+  transform:translateY(2px) scale(.96); border-color:#f2d18b;
+  background:linear-gradient(145deg,#927442,#49391f);
+}
+#mobile-actions #interact-button {
+  width:78px; height:56px; border-color:#e9c77d;
+  color:#ffe4a8; background:linear-gradient(145deg,rgba(112,83,39,.98),rgba(43,34,22,.98));
+  box-shadow:0 0 0 1px rgba(232,195,119,.12),0 6px 18px rgba(0,0,0,.48),inset 0 1px rgba(255,255,255,.18);
+  font-size:9px;
+}
+#mobile-actions #interact-button:active, #mobile-actions #interact-button.pressed {
+  background:linear-gradient(145deg,#c49a51,#70502a);
+}
+@media (max-width:420px) { #mobile-actions { right:12px; bottom:22px; } #mobile-actions button { width:60px; height:46px; } #mobile-actions #interact-button { width:72px; height:52px; } }
