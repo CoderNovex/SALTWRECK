@@ -6,7 +6,7 @@ export class CameraController {
     this.player = player;
     this.mode = "third";
     this.yaw = 0;
-    this.pitch = -0.12;
+    this.pitch = -0.03;
     this.minPitch = -1.15;
     this.maxPitch = 0.85;
     this.firstOffset = new THREE.Vector3(0, 1.58, 0);
