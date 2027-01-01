@@ -20,7 +20,14 @@ export class WorldEditor {
     this.pointer = null;
     this.raycaster = new THREE.Raycaster();
     this.ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    this.dragPlane = new THREE.Plane();
+    this.drag = null;
+    this.pointerNdc = new THREE.Vector2();
+    this.tempBox = new THREE.Box3();
+    this.tempCenter = new THREE.Vector3();
     this.temporary = new THREE.Vector3();
+    this.gizmo = this.createMoveGizmo();
+    this.scene.add(this.gizmo);
     this.status = panel.querySelector("#editor-tool-status");
     this.assetSelect = panel.querySelector("#editor-asset");
     this.bindUI();
@@ -68,11 +75,25 @@ export class WorldEditor {
 
     this.canvas.addEventListener("pointerdown", event => {
       if (!this.active || event.button === 2) return;
-      this.pointer = { x: event.clientX, y: event.clientY, moved: false };
-      if (event.pointerType === "mouse") this.canvas.setPointerCapture?.(event.pointerId);
+      const axis = this.pickGizmoAxis(event);
+      if (axis && this.beginAxisDrag(axis, event)) {
+        this.pointer = { x: event.clientX, y: event.clientY, moved: true, dragging: true };
+        this.canvas.setPointerCapture?.(event.pointerId);
+        event.preventDefault();
+        return;
+      }
+      this.pointer = { x: event.clientX, y: event.clientY, moved: false, dragging: false };
+      this.canvas.setPointerCapture?.(event.pointerId);
     });
     this.canvas.addEventListener("pointermove", event => {
       if (!this.active || !this.pointer) return;
+      if (this.drag) {
+        this.moveDraggedObject(event);
+        this.pointer.x = event.clientX;
+        this.pointer.y = event.clientY;
+        event.preventDefault();
+        return;
+      }
       const dx = event.clientX - this.pointer.x;
       const dy = event.clientY - this.pointer.y;
       if (Math.abs(dx) + Math.abs(dy) > 3) this.pointer.moved = true;
@@ -83,14 +104,169 @@ export class WorldEditor {
       this.pointer.x = event.clientX;
       this.pointer.y = event.clientY;
     });
-    this.canvas.addEventListener("pointerup", event => {
+    const finishPointer = event => {
+      if (this.drag) {
+        this.drag = null;
+        this.pointer = null;
+        this.status.textContent = "OBJECT MOVED · DRAG AN AXIS TO KEEP POSITIONING";
+        event.preventDefault();
+        return;
+      }
       if (!this.active || !this.pointer) return;
       if (!this.pointer.moved) this.handleWorldTap(event);
       this.pointer = null;
-    });
+    };
+    this.canvas.addEventListener("pointerup", finishPointer);
+    this.canvas.addEventListener("pointercancel", finishPointer);
     this.canvas.addEventListener("contextmenu", event => {
       if (this.active) event.preventDefault();
     });
+  }
+
+  createMoveGizmo() {
+    const gizmo = new THREE.Group();
+    gizmo.name = "SALTWRECK_MOVE_GIZMO";
+    gizmo.visible = false;
+
+    const makeMaterial = color => new THREE.MeshBasicMaterial({
+      color,
+      depthTest: false,
+      depthWrite: false,
+      toneMapped: false
+    });
+    const axes = [
+      { name: "x", color: 0xff4545, direction: new THREE.Vector3(1, 0, 0) },
+      { name: "y", color: 0x55e879, direction: new THREE.Vector3(0, 1, 0) },
+      { name: "z", color: 0x4c91ff, direction: new THREE.Vector3(0, 0, 1) }
+    ];
+
+    for (const axis of axes) {
+      const group = new THREE.Group();
+      group.userData.gizmoAxis = axis.name;
+      group.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), axis.direction);
+
+      // A wide invisible shaft makes the control much easier to grab on touch screens.
+      const hitArea = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.19, 0.19, 1.65, 8),
+        new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+      );
+      hitArea.position.y = 0.88;
+      hitArea.userData.gizmoAxis = axis.name;
+      group.add(hitArea);
+
+      const shaft = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.045, 0.045, 1.32, 10),
+        makeMaterial(axis.color)
+      );
+      shaft.position.y = 0.82;
+      shaft.renderOrder = 1000;
+      shaft.userData.gizmoAxis = axis.name;
+      group.add(shaft);
+
+      const tip = new THREE.Mesh(
+        new THREE.ConeGeometry(0.15, 0.38, 12),
+        makeMaterial(axis.color)
+      );
+      tip.position.y = 1.67;
+      tip.renderOrder = 1000;
+      tip.userData.gizmoAxis = axis.name;
+      group.add(tip);
+
+      gizmo.add(group);
+    }
+
+    const center = new THREE.Mesh(
+      new THREE.SphereGeometry(0.13, 12, 8),
+      makeMaterial(0xffe2a1)
+    );
+    center.renderOrder = 1001;
+    gizmo.add(center);
+    gizmo.renderOrder = 1000;
+    return gizmo;
+  }
+
+  setRayFromEvent(event) {
+    const rect = this.canvas.getBoundingClientRect();
+    this.pointerNdc.set(
+      ((event.clientX - rect.left) / rect.width) * 2 - 1,
+      -((event.clientY - rect.top) / rect.height) * 2 + 1
+    );
+    this.raycaster.setFromCamera(this.pointerNdc, this.camera);
+    return this.raycaster.ray;
+  }
+
+  pickGizmoAxis(event) {
+    if (!this.selected || !this.gizmo.visible) return null;
+    this.setRayFromEvent(event);
+    const hits = this.raycaster.intersectObjects(this.gizmo.children, true);
+    for (const hit of hits) {
+      let node = hit.object;
+      while (node && !node.userData.gizmoAxis) node = node.parent;
+      if (node?.userData.gizmoAxis) return node.userData.gizmoAxis;
+    }
+    return null;
+  }
+
+  beginAxisDrag(axisName, event) {
+    if (!this.selected) return false;
+    const axis = axisName === "x"
+      ? new THREE.Vector3(1, 0, 0)
+      : axisName === "y"
+        ? new THREE.Vector3(0, 1, 0)
+        : new THREE.Vector3(0, 0, 1);
+
+    const view = new THREE.Vector3();
+    this.camera.getWorldDirection(view);
+    const normal = view.clone().addScaledVector(axis, -view.dot(axis));
+    if (normal.lengthSq() < 0.0001) {
+      normal.copy(this.camera.up).addScaledVector(axis, -this.camera.up.dot(axis));
+    }
+    if (normal.lengthSq() < 0.0001) {
+      normal.set(1, 0, 0).addScaledVector(axis, -axis.x);
+    }
+    normal.normalize();
+    this.dragPlane.setFromNormalAndCoplanarPoint(normal, this.gizmo.position);
+
+    const point = new THREE.Vector3();
+    if (!this.setRayFromEvent(event).intersectPlane(this.dragPlane, point)) return false;
+    this.drag = {
+      axis,
+      startPoint: point.clone(),
+      startPosition: this.selected.position.clone()
+    };
+    this.status.textContent = "MOVING ON " + axisName.toUpperCase() + " AXIS";
+    return true;
+  }
+
+  moveDraggedObject(event) {
+    if (!this.drag || !this.selected) return;
+    const point = new THREE.Vector3();
+    if (!this.setRayFromEvent(event).intersectPlane(this.dragPlane, point)) return;
+    const distance = point.sub(this.drag.startPoint).dot(this.drag.axis);
+    this.selected.position.copy(this.drag.startPosition).addScaledVector(this.drag.axis, distance);
+    this.syncGizmo();
+  }
+
+  syncGizmo() {
+    if (!this.selected) {
+      this.gizmo.visible = false;
+      return;
+    }
+    this.tempBox.setFromObject(this.selected);
+    this.tempBox.getCenter(this.tempCenter);
+    this.gizmo.position.copy(this.tempCenter);
+    this.gizmo.visible = true;
+  }
+
+  updateGizmo() {
+    if (!this.selected) {
+      this.gizmo.visible = false;
+      return;
+    }
+    this.syncGizmo();
+    const distance = this.camera.position.distanceTo(this.gizmo.position);
+    const scale = THREE.MathUtils.clamp(distance * 0.115, 0.7, 4.5);
+    this.gizmo.scale.setScalar(scale);
   }
 
   enter() {
@@ -103,6 +279,7 @@ export class WorldEditor {
     this.yaw = 0;
     this.pitch = -0.28;
     this.updateCameraDirection();
+    this.syncGizmo();
     this.status.textContent = "SPECTATOR · FREE CAMERA";
   }
 
@@ -140,20 +317,25 @@ export class WorldEditor {
       this.camera.position.add(movement);
     }
     this.updateCameraDirection();
+    this.updateGizmo();
   }
 
   getGroundPoint(event) {
-    const rect = this.canvas.getBoundingClientRect();
-    const pointer = new THREE.Vector2(
-      ((event.clientX - rect.left) / rect.width) * 2 - 1,
-      -((event.clientY - rect.top) / rect.height) * 2 + 1
-    );
-    this.raycaster.setFromCamera(pointer, this.camera);
     const hit = new THREE.Vector3();
-    return this.raycaster.ray.intersectPlane(this.ground, hit) ? hit : null;
+    return this.setRayFromEvent(event).intersectPlane(this.ground, hit) ? hit : null;
   }
 
   handleWorldTap(event) {
+    this.setRayFromEvent(event);
+    const hits = this.raycaster.intersectObjects(this.objects, true);
+    const root = hits.length
+      ? this.objects.find(object => object === hits[0].object || object.getObjectById(hits[0].object.id))
+      : null;
+    if (root) {
+      this.select(root);
+      return;
+    }
+
     const point = this.getGroundPoint(event);
     if (!point) return;
     if (this.addingRiver) {
@@ -161,16 +343,9 @@ export class WorldEditor {
       this.status.textContent = "RIVER POINTS: " + this.riverPoints.length + " · ADD MORE OR FINISH";
       return;
     }
-    const rect = this.canvas.getBoundingClientRect();
-    const pointer = new THREE.Vector2(
-      ((event.clientX - rect.left) / rect.width) * 2 - 1,
-      -((event.clientY - rect.top) / rect.height) * 2 + 1
-    );
-    this.raycaster.setFromCamera(pointer, this.camera);
-    const hits = this.raycaster.intersectObjects(this.objects, true);
-    const root = hits.length ? this.objects.find(object => object === hits[0].object || object.getObjectById(hits[0].object.id)) : null;
-    if (root) this.select(root);
-    else if (this.selected) this.selected.position.set(point.x, this.selected.position.y, point.z);
+    this.status.textContent = this.selected
+      ? "DRAG THE RED X, GREEN Y OR BLUE Z ARROW TO MOVE"
+      : "TAP PLACE TO ADD AN OBJECT, OR SELECT AN EXISTING OBJECT";
   }
 
   makeAsset(type) {
@@ -302,9 +477,12 @@ export class WorldEditor {
   }
 
   select(object) {
-    if (this.selected?.userData.editorOutline) this.selected.userData.editorOutline.visible = false;
-    this.selected = object;
-    if (object) this.status.textContent = "SELECTED: " + (object.userData.editorAsset || "OBJECT").toUpperCase();
+    this.selected = object || null;
+    this.syncGizmo();
+    if (object) {
+      this.status.textContent = "SELECTED: " + (object.userData.editorAsset || "OBJECT").toUpperCase() +
+        " · DRAG RED X / GREEN Y / BLUE Z";
+    }
   }
 
   rotateSelected() {
@@ -328,6 +506,8 @@ export class WorldEditor {
     if (index >= 0) this.objects.splice(index, 1);
     this.scene.remove(this.selected);
     this.selected = null;
+    this.drag = null;
+    this.syncGizmo();
     this.status.textContent = "OBJECT DELETED";
   }
 
@@ -355,6 +535,8 @@ export class WorldEditor {
     for (const object of this.objects) this.scene.remove(object);
     this.objects = [];
     this.selected = null;
+    this.drag = null;
+    this.syncGizmo();
     for (const item of data) {
       let object;
       if (item.type === "river" && Array.isArray(item.points) && item.points.length >= 2) {
