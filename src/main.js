@@ -12,6 +12,7 @@ import { WeatherSystem } from "./weather-system.js";
 import { LandYacht } from "./land-yacht.js";
 import { WorldChunkRenderer } from "./world-chunk-renderer.js";
 import { createDesertEnvironment } from "./desert-environment.js";
+import { WorldEditor } from "./world-editor.js";
 
 const loading = document.querySelector("#loading");
 const errorBox = document.querySelector("#error");
@@ -412,11 +413,18 @@ try {
     object.receiveShadow = true;
   });
 
+  let editorMode = false;
+  let editor = null;
   const clock = new THREE.Clock();
   let frame = 0;
   function animate() {
     requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(), 0.04);
+    if (editorMode) {
+      editor.update(dt);
+      composer.render();
+      return;
+    }
     // Exposed salt flats are hot; standing close to a wreck gives partial shade.
     let shaded = false;
     for (let i = 0; i < 7; i++) {
@@ -492,12 +500,42 @@ try {
   }
   const titleScreen = document.querySelector("#title-screen");
   const playButton = document.querySelector("#play-button");
+  const editorButton = document.querySelector("#editor-button");
   let gameStarted = false;
+  const editorPanel = document.querySelector("#editor-panel");
+  const setGameHudVisible = visible => {
+    ["#hud","#survival-hud","#crosshair","#temperature-panel","#pickup-hint","#status-effects","#weather-status","#minimap","#difficulty-control","#survival-message","#hotbar","#hint","#mobile-controls"].forEach(selector => {
+      const element = document.querySelector(selector);
+      if (element) element.style.display = visible ? "" : "none";
+    });
+  };
+  editor = new WorldEditor({
+    scene, camera, canvas: renderer.domElement, panel: editorPanel,
+    onExit: () => {
+      editor.exit();
+      editorMode = false;
+      gameStarted = false;
+      setGameHudVisible(true);
+      titleScreen.classList.remove("leaving");
+    }
+  });
   playButton.addEventListener("click", () => {
     if (gameStarted) return;
     gameStarted = true;
+    editorMode = false;
+    setGameHudVisible(true);
     titleScreen.classList.add("leaving");
     loading.remove();
+    animate();
+  });
+  editorButton.addEventListener("click", () => {
+    if (gameStarted) return;
+    gameStarted = true;
+    editorMode = true;
+    setGameHudVisible(false);
+    titleScreen.classList.add("leaving");
+    loading.remove();
+    editor.enter();
     animate();
   });
 
