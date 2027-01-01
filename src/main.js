@@ -4,6 +4,7 @@ import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { SSAOPass } from "three/addons/postprocessing/SSAOPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RGBELoader } from "three/addons/loaders/RGBELoader.js";
+import { Reflector } from "three/addons/objects/Reflector.js";
 import { InputManager } from "./input-manager.js";
 import { PlayerController } from "./player-controller.js";
 import { CameraController } from "./camera-controller.js";
@@ -132,6 +133,23 @@ try {
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.04;
   scene.add(ground);
+
+  // A single low-resolution planar reflection patch gives the salt crust a
+  // shallow wet-mirror look without the cost of reflecting the entire terrain.
+  const saltReflection = new Reflector(
+    new THREE.PlaneGeometry(16, 10),
+    {
+      clipBias: 0.003,
+      textureWidth: Math.min(512, Math.floor(innerWidth * 0.5)),
+      textureHeight: Math.min(512, Math.floor(innerHeight * 0.5)),
+      color: 0x77766e
+    }
+  );
+  saltReflection.rotation.x = -Math.PI / 2;
+  saltReflection.position.set(0, -0.018, -13);
+  saltReflection.material.transparent = true;
+  saltReflection.material.opacity = 0.42;
+  scene.add(saltReflection);
 
   const chunkRenderer = new WorldChunkRenderer(scene, {
     chunkSize: 20,
