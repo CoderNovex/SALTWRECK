@@ -19,13 +19,15 @@ const errorBox = document.querySelector("#error");
 try {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0xb9b29b);
-  scene.fog = new THREE.Fog(0xb9b29b, 24, 72);
+  // Layered distance haze gives the salt flats a soft volumetric-style depth.
+  scene.fog = new THREE.FogExp2(0xb9b29b, 0.0105);
 
   const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 120);
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "low-power" });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.35));
   renderer.setSize(innerWidth, innerHeight);
-  renderer.shadowMap.enabled = false;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   document.querySelector("#game").prepend(renderer.domElement);
   // Screen-space ambient occlusion adds soft contact shadows around nearby surfaces.
@@ -39,8 +41,19 @@ try {
   composer.addPass(new OutputPass());
 
   scene.add(new THREE.HemisphereLight(0xe8e3d2, 0x625d4d, 2.0));
-  const sun = new THREE.DirectionalLight(0xffe2b2, 1.5);
-  sun.position.set(-12, 20, 8);
+  const sun = new THREE.DirectionalLight(0xffe2b2, 1.7);
+  sun.position.set(-12, 22, 8);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.camera.left = -34;
+  sun.shadow.camera.right = 34;
+  sun.shadow.camera.top = 34;
+  sun.shadow.camera.bottom = -34;
+  sun.shadow.camera.near = 1;
+  sun.shadow.camera.far = 70;
+  sun.shadow.bias = -0.00025;
+  sun.shadow.normalBias = 0.025;
+  sun.shadow.radius = 4;
   scene.add(sun);
 
   // HDR environment lighting: keep the stylized game background, use the HDRI for
@@ -132,6 +145,7 @@ try {
   );
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.04;
+  ground.receiveShadow = true;
   scene.add(ground);
 
   // A single low-resolution planar reflection patch gives the salt crust a
@@ -406,6 +420,13 @@ try {
     ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(4.5, 5); ctx.lineTo(0, 3); ctx.lineTo(-4.5, 5); ctx.closePath(); ctx.fill();
     ctx.restore();
   }
+
+  // Enable soft directional shadows on the game meshes after scene assembly.
+  scene.traverse(object => {
+    if (!object.isMesh || object === saltReflection) return;
+    object.castShadow = true;
+    object.receiveShadow = true;
+  });
 
   const clock = new THREE.Clock();
   let frame = 0;
