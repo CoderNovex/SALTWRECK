@@ -14,69 +14,43 @@ function createSaltCrustTexture() {
   canvas.height = 512;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas texture support is unavailable.");
-  ctx.fillStyle = "#cfc5a9";
-  ctx.fillRect(0, 0, 512, 512);
-
-  const random = seededRandom(24831);
-  const grid = 8;
-  const cell = 512 / grid;
-  const points = [];
-  for (let y = 0; y <= grid; y++) {
-    const row = [];
-    for (let x = 0; x <= grid; x++) {
-      const edge = x === 0 || y === 0 || x === grid || y === grid;
-      row.push({
-        x: x * cell + (edge ? 0 : (random() - 0.5) * 13),
-        y: y * cell + (edge ? 0 : (random() - 0.5) * 13)
-      });
-    }
-    points.push(row);
-  }
-
-  const tones = ["#d6cdb5", "#c9bea2", "#d1c7ad", "#c3b99e", "#d9cfb8"];
-  for (let y = 0; y < grid; y++) {
-    for (let x = 0; x < grid; x++) {
-      const corners = [
-        points[y][x],
-        points[y][x + 1],
-        points[y + 1][x + 1],
-        points[y + 1][x]
-      ];
-      ctx.beginPath();
-      ctx.moveTo(corners[0].x, corners[0].y);
-      for (let i = 1; i < corners.length; i++) ctx.lineTo(corners[i].x, corners[i].y);
-      ctx.closePath();
-      ctx.fillStyle = tones[Math.floor(random() * tones.length)];
-      ctx.fill();
-      ctx.strokeStyle = "rgba(103, 96, 78, 0.42)";
-      ctx.lineWidth = 2.2;
-      ctx.stroke();
-      ctx.strokeStyle = "rgba(246, 239, 220, 0.52)";
-      ctx.lineWidth = 0.8;
-      ctx.stroke();
+  const image = ctx.createImageData(512, 512);
+  const random = seededRandom(74129);
+  for (let y = 0; y < 512; y++) {
+    for (let x = 0; x < 512; x++) {
+      const broad = Math.sin(x * 0.018 + Math.sin(y * 0.012) * 2.4) * 5;
+      const ripple = Math.sin(y * 0.31 + Math.sin(x * 0.035) * 1.8) * 5;
+      const fine = (random() - 0.5) * 15;
+      const grain = broad + ripple + fine;
+      const i = (y * 512 + x) * 4;
+      image.data[i] = Math.max(0, Math.min(255, 190 + grain));
+      image.data[i + 1] = Math.max(0, Math.min(255, 151 + grain * 0.82));
+      image.data[i + 2] = Math.max(0, Math.min(255, 105 + grain * 0.62));
+      image.data[i + 3] = 255;
     }
   }
-
-  for (let i = 0; i < 1500; i++) {
-    const x = random() * 512;
+  ctx.putImageData(image, 0, 0);
+  // Fine, wind-combed ripple streaks break up the surface without polygon cracks.
+  ctx.globalAlpha = 0.13;
+  for (let i = 0; i < 150; i++) {
     const y = random() * 512;
-    const radius = 0.35 + random() * 1.1;
-    ctx.fillStyle = random() > 0.5 ? "rgba(104, 96, 78, 0.11)" : "rgba(255, 249, 229, 0.18)";
+    ctx.strokeStyle = random() > 0.5 ? "#fff0d0" : "#73573b";
+    ctx.lineWidth = 0.5 + random() * 1.2;
     ctx.beginPath();
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.moveTo(random() * 512, y);
+    ctx.bezierCurveTo(150 + random() * 120, y - 8, 300 + random() * 100, y + 8, 512, y - 2);
+    ctx.stroke();
   }
-
+  ctx.globalAlpha = 1;
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(5, 5);
+  texture.repeat.set(3, 3);
   texture.anisotropy = 4;
   texture.needsUpdate = true;
   return texture;
 }
-
 function makeGradientSky(radius, horizonHex, zenithHex) {
   const geometry = new THREE.SphereGeometry(radius, 32, 20);
   const positions = geometry.attributes.position;
@@ -332,6 +306,67 @@ export function createDesertEnvironment(scene, chunkRenderer) {
     skyRoot.add(group);
     return { ...spec, group };
   });
+
+  // A single winding desert river with sandy banks; no mirror-plane reflection.
+  const riverSegments = 96;
+  const riverPositions = [];
+  const riverIndices = [];
+  const riverUvs = [];
+  for (let i = 0; i <= riverSegments; i++) {
+    const t = i / riverSegments;
+    const z = -49 + t * 98;
+    const centerX = Math.sin(t * Math.PI * 2.25 - 0.55) * 6.2 + Math.sin(t * Math.PI * 5.1) * 1.4;
+    const width = 1.15 + 0.55 * (0.5 + 0.5 * Math.sin(t * Math.PI * 4.2));
+    riverPositions.push(centerX - width, 0.025, z, centerX + width, 0.025, z);
+    riverUvs.push(0, t * 12, 1, t * 12);
+    if (i < riverSegments) {
+      const v = i * 2;
+      riverIndices.push(v, v + 2, v + 1, v + 1, v + 2, v + 3);
+    }
+  }
+  const riverGeometry = new THREE.BufferGeometry();
+  riverGeometry.setAttribute("position", new THREE.Float32BufferAttribute(riverPositions, 3));
+  riverGeometry.setAttribute("uv", new THREE.Float32BufferAttribute(riverUvs, 2));
+  riverGeometry.setIndex(riverIndices);
+  riverGeometry.computeVertexNormals();
+  const riverMaterial = new THREE.MeshStandardMaterial({
+    color: 0x4f8790,
+    roughness: 0.34,
+    metalness: 0.04,
+    transparent: true,
+    opacity: 0.88,
+    side: THREE.DoubleSide
+  });
+  const river = new THREE.Mesh(riverGeometry, riverMaterial);
+  river.receiveShadow = true;
+  river.userData.noGameShadows = true;
+  scene.add(river);
+
+  const riverBankMaterial = new THREE.MeshStandardMaterial({ color: 0xb49a70, roughness: 1 });
+  for (const side of [-1, 1]) {
+    const bankPositions = [];
+    const bankIndices = [];
+    for (let i = 0; i <= riverSegments; i++) {
+      const t = i / riverSegments;
+      const z = -49 + t * 98;
+      const centerX = Math.sin(t * Math.PI * 2.25 - 0.55) * 6.2 + Math.sin(t * Math.PI * 5.1) * 1.4;
+      const width = 1.15 + 0.55 * (0.5 + 0.5 * Math.sin(t * Math.PI * 4.2));
+      bankPositions.push(centerX + side * width, 0.012, z);
+      bankPositions.push(centerX + side * (width + 0.9), -0.005, z);
+      if (i < riverSegments) {
+        const v = i * 2;
+        bankIndices.push(v, v + 1, v + 2, v + 1, v + 3, v + 2);
+      }
+    }
+    const bankGeometry = new THREE.BufferGeometry();
+    bankGeometry.setAttribute("position", new THREE.Float32BufferAttribute(bankPositions, 3));
+    bankGeometry.setIndex(bankIndices);
+    bankGeometry.computeVertexNormals();
+    const bank = new THREE.Mesh(bankGeometry, riverBankMaterial);
+    bank.material.side = THREE.DoubleSide;
+    bank.receiveShadow = true;
+    scene.add(bank);
+  }
 
   const duneMaterial = new THREE.MeshStandardMaterial({ color: 0x9f8d6b, roughness: 1 });
   const duneSpecs = [
