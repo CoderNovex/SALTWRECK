@@ -380,10 +380,50 @@ try {
       ctx.fillStyle = "#77796f";
       ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
     }
-    for (let i = 0; i < 7; i++) {
-      const p = mapWorld((i - 3) * 9, -28 - (i % 3) * 4);
-      ctx.fillStyle = "#b58b63";
-      ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
+    // Trace the same winding river used by the 3D world.
+    ctx.beginPath();
+    for (let i = 0; i <= 90; i++) {
+      const z = -45 + i;
+      const t = (z + 49) / 98;
+      const riverX = Math.sin(t * Math.PI * 2.25 - 0.55) * 6.2 +
+        Math.sin(t * Math.PI * 5.1) * 1.4;
+      const p = mapWorld(riverX, z);
+      if (i === 0) ctx.moveTo(p.x, p.y);
+      else ctx.lineTo(p.x, p.y);
+    }
+    ctx.strokeStyle = "rgba(181, 151, 111, 0.85)";
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.strokeStyle = "#57939a";
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+
+    const drawLandmark = (x, z, color, label) => {
+      const p = mapWorld(x, z);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(22, 29, 27, 0.9)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = "#f0e5ce";
+      ctx.font = "bold 6px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, p.x, p.y + 0.2);
+    };
+
+    // Main destinations and the three usable river crossings.
+    drawLandmark(-27, 7, "#d5a36c", "R");
+    drawLandmark(29, 3, "#a9b0a0", "W");
+    drawLandmark(18, 29, "#c78d5f", "S");
+    drawLandmark(3, -35, "#c87956", "G");
+    for (const z of [-22, 1, 24]) {
+      const t = (z + 49) / 98;
+      const x = Math.sin(t * Math.PI * 2.25 - 0.55) * 6.2 +
+        Math.sin(t * Math.PI * 5.1) * 1.4;
+      drawLandmark(x, z, "#d6c6a1", "B");
     }
     for (const item of pickups) {
       if (item.collected) continue;
