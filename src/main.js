@@ -11,7 +11,7 @@ import { SurvivalSystem } from "./survival-system.js";
 import { WeatherSystem } from "./weather-system.js";
 import { LandYacht } from "./land-yacht.js";
 import { WorldChunkRenderer } from "./world-chunk-renderer.js";
-import { createDesertEnvironment } from "./desert-environment.js";
+import { createDesertEnvironment } from "./desert-environment.js?v=starter-map-1";
 import { WorldEditor } from "./world-editor.js?v=world-tools-2";
 
 const loading = document.querySelector("#loading");
