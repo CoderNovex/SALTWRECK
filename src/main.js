@@ -12,7 +12,7 @@ import { WeatherSystem } from "./weather-system.js";
 import { LandYacht } from "./land-yacht.js";
 import { WorldChunkRenderer } from "./world-chunk-renderer.js";
 import { createDesertEnvironment } from "./desert-environment.js?v=starter-map-2";
-import { WorldEditor } from "./world-editor.js?v=world-tools-2";
+import { WorldEditor } from "./world-editor.js?v=map-extension-phase1";
 
 const loading = document.querySelector("#loading");
 const errorBox = document.querySelector("#error");
