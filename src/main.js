@@ -506,11 +506,21 @@ try {
     rockHitCooldown = Math.max(0, rockHitCooldown - dt);
     if (!yacht.occupied && rockHitCooldown <= 0) {
       for (const rock of rockBodies) {
+        // Only grounded, visible rubble can hurt the player. Require genuine
+        // overlap with the rock's footprint and the player's lower body.
         if (rock.lifted || rock.mesh.position.y > rock.radius * 0.9) continue;
-        const d = Math.hypot(player.root.position.x - rock.mesh.position.x, player.root.position.z - rock.mesh.position.z);
-        if (d < rock.radius + player.radius + 0.08) {
+        const dx = player.root.position.x - rock.mesh.position.x;
+        const dz = player.root.position.z - rock.mesh.position.z;
+        const distance = Math.hypot(dx, dz);
+        const contactRadius = Math.max(0.12, rock.radius + player.radius - 0.12);
+        const playerBottom = player.root.position.y;
+        const playerTop = playerBottom + (player.isCrouching ? 1.05 : 1.75);
+        const rockBottom = rock.mesh.position.y - rock.radius * 0.62;
+        const rockTop = rock.mesh.position.y + rock.radius;
+        const verticalOverlap = rockTop > playerBottom + 0.05 && rockBottom < playerTop;
+        if (distance < contactRadius && verticalOverlap) {
           survival.takeDamage(5);
-          survival.notify("You collided with sharp rubble!");
+          survival.notify("You were struck by sharp rubble!");
           rockHitCooldown = 1.1;
           break;
         }
