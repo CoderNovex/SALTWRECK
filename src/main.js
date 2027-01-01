@@ -510,7 +510,7 @@ try {
     });
   };
   editor = new WorldEditor({
-    scene, camera, canvas: renderer.domElement, panel: editorPanel,
+    scene, camera, canvas: renderer.domElement, panel: editorPanel, chunkRenderer,
     onExit: () => {
       editor.exit();
       editorMode = false;
