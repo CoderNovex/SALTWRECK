@@ -391,6 +391,7 @@ export class WorldEditor {
   makeAsset(type) {
     const group = new THREE.Group();
     group.userData.editorAsset = type;
+    group.userData.editorTerrain = type.startsWith("plate-");
     const material = (color, roughness = 1) => new THREE.MeshStandardMaterial({ color, roughness });
     const sand = material(0xc49a69);
     const stone = material(0x777368);
@@ -642,6 +643,7 @@ export class WorldEditor {
       object.rotation.fromArray(item.rotation || [0,0,0,1]);
       object.scale.fromArray(item.scale || [1,1,1]);
       this.scene.add(object);
+      object.userData.editorCreated = true;
       this.objects.push(object);
     }
     this.status.textContent = "MAP LOADED · " + this.objects.length + " OBJECTS";
