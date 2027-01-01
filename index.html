@@ -99,9 +99,12 @@
     <label>SIZE Y <input id="editor-scale-y" type="range" min="0.2" max="4" step="0.05" value="1"></label>
     <label>SIZE Z <input id="editor-scale-z" type="range" min="0.2" max="4" step="0.05" value="1"></label>
     <label class="editor-lock-row"><input id="editor-lock" type="checkbox"> LOCK / EXCLUDE FROM SETTLE</label>
-    <button id="editor-settle" type="button">SETTLE TO TERRAIN</button>
-    <button id="editor-duplicate" type="button">DUPLICATE</button><button id="editor-delete" type="button">DELETE</button>
-    <button id="editor-save" type="button">SAVE MAP</button><button id="editor-load" type="button">LOAD MAP</button>
+    <label class="editor-lock-row"><input id="editor-snap" type="checkbox"> GRID SNAP · 1 UNIT</label>
+    <div id="editor-dimensions">W 10.0 · L 10.0 · H 0.4</div>
+    <button id="editor-settle" type="button">SETTLE</button>
+    <button id="editor-duplicate" type="button">DUPLICATE</button><button id="editor-delete" type="button">DELETE NEW PIECE</button>
+    <button id="editor-undo" type="button">UNDO</button><button id="editor-redo" type="button">REDO</button>
+    <button id="editor-save-extension" type="button">SAVE EXTENSION</button><button id="editor-load-extension" type="button">LOAD EXTENSION</button>
   </div>
   <div class="editor-fly-controls" aria-label="Spectator camera movement">
     <button data-fly="forward">▲</button><div><button data-fly="left">◀</button><button data-fly="backward">▼</button><button data-fly="right">▶</button></div><div><button data-fly="up">UP</button><button data-fly="down">DOWN</button></div>
@@ -132,6 +135,6 @@
       });
     })();
   </script>
-  <script type="module" src="./src/main.js?v=starter-map-2"></script>
+  <script type="module" src="./src/main.js?v=map-extension-phase1"></script>
 </body>
 </html>
