@@ -320,6 +320,12 @@ export function createDesertEnvironment(scene, chunkRenderer) {
     { x: 25, y: 27, z: 8, speed: 0.13, seed: 10 },
     { x: -5, y: 29, z: 14, speed: 0.11, seed: 12 }
   ];
+  const brightClearColor = new THREE.Color(0xf4ead8);
+  const brightStormColor = new THREE.Color(0xb2a894);
+  const shadedClearColor = new THREE.Color(0xbcb8ad);
+  const shadedStormColor = new THREE.Color(0x786f61);
+  const clearSunColor = new THREE.Color(0xffedc1);
+  const stormSunColor = new THREE.Color(0xd4b58d);
   const clouds = cloudSpecs.map(spec => {
     const group = createCloudCluster(spec.seed, cloudGeometry, brightCloud, shadedCloud);
     group.position.set(spec.x, spec.y, spec.z);
@@ -413,10 +419,10 @@ export function createDesertEnvironment(scene, chunkRenderer) {
     stormSky.material.opacity = 0.82 * stormBlend;
     brightCloud.opacity = THREE.MathUtils.lerp(0.86, 0.52, stormBlend);
     shadedCloud.opacity = THREE.MathUtils.lerp(0.68, 0.46, stormBlend);
-    brightCloud.color.lerpColors(new THREE.Color(0xf4ead8), new THREE.Color(0xb2a894), stormBlend);
-    shadedCloud.color.lerpColors(new THREE.Color(0xbcb8ad), new THREE.Color(0x786f61), stormBlend);
+    brightCloud.color.lerpColors(brightClearColor, brightStormColor, stormBlend);
+    shadedCloud.color.lerpColors(shadedClearColor, shadedStormColor, stormBlend);
     halo.material.opacity = THREE.MathUtils.lerp(0.88, 0.34, stormBlend);
-    sunDisc.material.color.lerpColors(new THREE.Color(0xffedc1), new THREE.Color(0xd4b58d), stormBlend);
+    sunDisc.material.color.lerpColors(clearSunColor, stormSunColor, stormBlend);
 
     let nearestCloud = Infinity;
     for (const cloud of clouds) {
