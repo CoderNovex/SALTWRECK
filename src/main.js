@@ -59,22 +59,16 @@ try {
     color: 0xc7bea1,
     roughness: 1,
     displacementMap: saltDisplacementMap,
-    displacementScale: 0.16,
-    displacementBias: -0.08
+    displacementScale: 0.9,
+    displacementBias: -0.45
   });
   const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(100, 100, 128, 128),
+    new THREE.PlaneGeometry(100, 100, 160, 160),
     groundMaterial
   );
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.04;
   scene.add(ground);
-
-  const grid = new THREE.GridHelper(90, 45, 0x8e8978, 0xaaa18b);
-  grid.position.y = 0.005;
-  grid.material.transparent = true;
-  grid.material.opacity = 0.22;
-  scene.add(grid);
 
   const chunkRenderer = new WorldChunkRenderer(scene, {
     chunkSize: 20,
@@ -159,8 +153,7 @@ try {
     pickups.push({ ...item, mesh, collected: false });
   }
 
-  const interactButton = document.querySelector("#interact-button");
-  const driveButton = document.querySelector("#drive-button");
+  const interactButton = null;
   const weatherStatus = document.querySelector("#weather-status");
   let interactPressCount = 0;
   function interact() {
@@ -176,7 +169,6 @@ try {
     }
     tryPickup();
   }
-  driveButton.addEventListener("click", interact);
   const pickupHint = document.querySelector("#pickup-hint");
   function tryPickup() {
     let nearest = null;
@@ -199,26 +191,30 @@ try {
     player.playAction("pickup");
     pickupHint.textContent = "";
   }
-  interactButton.addEventListener("click", interact);
+  function useHotbarItem(type) {
+    survival.consume(type);
+    player.playAction(type === "food" ? "eat" : type === "water" ? "drink" : "medkit");
+    document.querySelectorAll(".hotbar-slot[data-item]").forEach(slot => {
+      slot.classList.toggle("selected", slot.dataset.item === type);
+    });
+  }
+  document.querySelectorAll(".hotbar-slot[data-item]").forEach(slot => {
+    slot.addEventListener("click", () => useHotbarItem(slot.dataset.item));
+  });
   addEventListener("keydown", event => {
     if (event.code === "KeyE" && !event.repeat) interact();
-    if (event.code === "Digit1") { survival.consume("food"); player.playAction("eat"); }
-    if (event.code === "Digit2") { survival.consume("water"); player.playAction("drink"); }
-    if (event.code === "Digit3") { survival.consume("medkit"); player.playAction("medkit"); }
+    if (event.code === "KeyV" && !event.repeat) { cameraRig.toggle(); updateModeUI(); }
+    if (event.code === "Digit1") useHotbarItem("food");
+    if (event.code === "Digit2") useHotbarItem("water");
+    if (event.code === "Digit3") useHotbarItem("medkit");
   });
-  document.querySelector("#eat-button").addEventListener("click", () => { survival.consume("food"); player.playAction("eat"); });
-  document.querySelector("#drink-button").addEventListener("click", () => { survival.consume("water"); player.playAction("drink"); });
-  document.querySelector("#medkit-button").addEventListener("click", () => { survival.consume("medkit"); player.playAction("medkit"); });
 
-  const toggleButton = document.querySelector("#camera-toggle");
   const modeLabel = document.querySelector("#mode-label");
   function updateModeUI() {
     const first = cameraRig.mode === "first";
-    toggleButton.textContent = first ? "THIRD PERSON" : "FIRST PERSON";
     modeLabel.textContent = first ? "FIRST PERSON" : "THIRD PERSON";
     document.querySelector("#crosshair").style.display = first ? "block" : "none";
   }
-  toggleButton.addEventListener("click", () => { cameraRig.toggle(); updateModeUI(); });
   updateModeUI();
 
   const miniMap = document.querySelector("#minimap");
