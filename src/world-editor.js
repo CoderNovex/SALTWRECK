@@ -42,7 +42,7 @@ export class WorldEditor {
       this.status.textContent = "RIVER TOOL · TAP THE WORLD TO ADD POINTS";
     });
     button("#editor-river-finish", () => this.finishRiver());
-    button("#editor-select", () => this.status.textContent = "SELECT / MOVE · TAP AN OBJECT");
+    button("#editor-select", () => this.status.textContent = "SELECT OBJECT · DRAG THE RED, GREEN OR BLUE AXIS");
     button("#editor-rotate", () => this.rotateSelected());
     button("#editor-scale", () => this.scaleSelected());
     button("#editor-duplicate", () => this.duplicateSelected());
@@ -290,6 +290,9 @@ export class WorldEditor {
     this.keys.clear();
     this.flyButtons.clear();
     this.addingRiver = false;
+    this.drag = null;
+    this.pointer = null;
+    this.gizmo.visible = false;
   }
 
   updateCameraDirection() {
